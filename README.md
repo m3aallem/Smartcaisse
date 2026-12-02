@@ -6,7 +6,9 @@ SmartCaisse est une application web de caisse pour cafés et restaurants, avec u
 
 Projet réalisé en stack **MERN** (MongoDB, Express, React, Node.js), sécurisé par **JWT**, dans le cadre du cours MERN Stack de l'École Polytechnique de Sousse (2025–2026). C'est aussi la première version de test d'un projet de couche IA pour les caisses de restaurants.
 
-![Tableau de bord](docs/captures/02-tableau-de-bord.png)
+| Thème clair | Thème sombre |
+| --- | --- |
+| ![Tableau de bord, thème clair](docs/captures/02-tableau-de-bord-clair.png) | ![Tableau de bord, thème sombre](docs/captures/02-tableau-de-bord-sombre.png) |
 
 ## Fonctionnalités
 
@@ -19,7 +21,7 @@ Projet réalisé en stack **MERN** (MongoDB, Express, React, Node.js), sécuris�
 ## Stack technique
 
 - **Back-end :** Node.js, Express 4, MongoDB avec Mongoose, JWT (`jsonwebtoken`), hachage `bcryptjs`, CORS, dotenv
-- **Front-end :** React 19 (Vite), React Router, Redux Toolkit, Axios (intercepteurs)
+- **Front-end :** React 19 (Vite), React Router, Redux Toolkit, Axios (intercepteurs), icônes lucide-react, graphiques en SVG faits main, thème clair / sombre
 - **Cloud :** MongoDB Atlas (M0), Render (API), Vercel (front-end)
 
 ## Les 5 modèles Mongoose
@@ -50,9 +52,9 @@ smartcaisse/
 │   └── src/
 │       ├── api/axios.js      # instance Axios + intercepteurs
 │       ├── app/store.js      # store Redux
-│       ├── features/         # slices Redux (auth, cart)
+│       ├── features/         # slices Redux (auth, cart, ui)
 │       ├── hooks/useFetch.js # hook personnalisé de chargement
-│       ├── components/       # composants réutilisables
+│       ├── components/       # composants réutilisables (+ charts/ : graphiques SVG)
 │       └── pages/            # une page par écran
 └── docs/
     ├── EXPLICATIONS.md       # explication détaillée de tout le code

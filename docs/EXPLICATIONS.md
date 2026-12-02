@@ -44,6 +44,13 @@ Conseil de lecture : garde le code ouvert à côté et lis chaque section en reg
 | 16 | **Tests dans un vrai navigateur** (Playwright) : connexion, rôles, caisse, encaissement, annulation, avis public, expiration du jeton, affichage mobile | Vérifier le parcours complet comme un utilisateur |
 | 17 | Correction d'un débordement horizontal sur mobile (graphique des heures de pointe) | `min-width: 0` sur les enfants de grille, barres plus fines sur mobile |
 | 18 | Captures d'écran, README, ce document, commits Git par étape | Livrables du cahier des charges |
+| 19 | Nouveau design à partir de deux maquettes de référence : grandes cartes arrondies, carte noire, vert menthe et lavande (thème clair), fond anthracite et jaune (thème sombre) | Interface moderne et professionnelle pour le CV et la démonstration |
+| 20 | Barre de navigation remplacée par un menu latéral (`Sidebar`) avec avatar, icônes et interrupteur Clair / Sombre ; menu coulissant sur mobile | Disposition des maquettes ; navigation plus claire |
+| 21 | Thème clair / sombre stocké dans Redux (slice `ui`) et dans `localStorage`, appliqué par variables CSS | Gestion d'état global supplémentaire, préférence mémorisée |
+| 22 | Tableau de bord refait en tuiles : comparaison prévu / encaissé, barre de progression, anneau, jauge, barres des heures de pointe, frise des alertes, courbe sur 7 jours, classement des produits | Graphiques dessinés en SVG, sans bibliothèque, donc entièrement explicables |
+| 23 | Corrections après captures : étiquettes du pic superposées, numéros invisibles en mode sombre, champ qui dépassait du formulaire, montants coupés sur deux lignes (espace insécable), boutons d'action remplacés par des icônes | Vérification visuelle dans les deux thèmes, sur ordinateur et mobile |
+| 24 | L'API renvoie l'heure de calcul (`generatedAt`) du tableau de bord | Le composant reste « pur » : il n'appelle pas `new Date()` pendant le rendu |
+| 25 | Tests relancés : 37 vérifications API et 21 vérifications navigateur, dont le changement de thème et le menu mobile | Aucune régression |
 
 ---
 
@@ -356,7 +363,7 @@ C'est la partie qui illustre notre projet : transformer les ventes de la caisse 
 
 **Pourquoi un état global ?** L'utilisateur connecté est utilisé par la barre de navigation, les routes protégées, les pages et l'intercepteur Axios. Le panier est partagé entre la page Caisse et le badge de la barre de navigation. Sans store, il faudrait faire passer ces données de parent en enfant à travers tous les composants (*prop drilling*).
 
-**`configureStore`** réunit les reducers : `state.auth` et `state.cart`. Il active aussi automatiquement les Redux DevTools et le middleware `thunk`.
+**`configureStore`** réunit les reducers : `state.auth`, `state.cart` et `state.ui` (thème). Il active aussi automatiquement les Redux DevTools et le middleware `thunk`.
 
 #### `authSlice.js`
 
@@ -423,11 +430,13 @@ Un hook personnalisé est une fonction dont le nom commence par `use` et qui uti
 
 | Composant | Rôle | Techniques |
 | --- | --- | --- |
-| `Navbar` | Liens selon le rôle, badge du panier, déconnexion | `useSelector`, `useDispatch`, `useNavigate`, `NavLink` (classe `active` automatique), affichage conditionnel `&&` |
+| `Sidebar` | Menu latéral : avatar, liens selon le rôle, badge du panier, déconnexion, interrupteur de thème ; menu coulissant sur mobile | `useSelector`, `useDispatch`, `useNavigate`, `useState` (menu ouvert), `NavLink` (classe `active`), `filter` + `map`, affichage conditionnel |
 | `ProtectedRoute` | Garde des routes | `Navigate`, `Outlet`, `useLocation`, props |
 | `ProductForm` | Création et modification de produit | Formulaire contrôlé, `useState` avec initialisation paresseuse, prop `key` |
-| `StatCard` | Carte d'indicateur | Props, rendu conditionnel du `hint` |
-| `BarChart` | Graphique en barres sans bibliothèque | `map`, styles calculés (`height` en %) |
+| `charts/BarChart` | Barres des heures de pointe ; la plus haute est hachurée avec une étiquette | `map`, hauteur calculée en %, `findIndex` pour le pic |
+| `charts/AreaChart` | Courbe du chiffre d'affaires avec zone hachurée | SVG : `path`, `pattern`, `viewBox`, `preserveAspectRatio`, `useId` |
+| `charts/Gauge` | Jauge en demi-cercle (note sur 5) | Arc SVG, `pathLength` et `strokeDasharray`, trigonométrie pour placer le point |
+| `charts/Ring` | Anneau payées / annulées | Cercles SVG, `strokeDasharray` et `strokeDashoffset` |
 | `Message` | Message coloré refermable | `children`, rendu conditionnel (`return null`) |
 | `Loader` | Indicateur de chargement | Prop avec valeur par défaut |
 
@@ -448,7 +457,29 @@ Un hook personnalisé est une fonction dont le nom commence par `use` et qui uti
 | `ProfilePage` | Mon profil | `useEffect` avec `[]` (une seule fois au montage), une réponse 404 traitée comme « profil pas encore créé » |
 | `PublicReviewPage` | Avis client sans compte | `useParams`, sélection d'étoiles, écran de remerciement conditionnel |
 
-### 4.10 Le style (`index.css`)
+### 4.10 Le design et le thème clair / sombre
+
+**Inspiration.** Deux maquettes de référence : la première (fond vert sauge, carte noire, vert menthe et lavande, motifs hachurés, très grands coins arrondis) a donné le **thème clair** ; la seconde (menu latéral, fond anthracite, accent jaune, interrupteur Light / Dark) a donné la **disposition** et le **thème sombre**.
+
+**Comment fonctionne le thème :**
+1. `uiSlice.js` garde `theme` (`'light'` ou `'dark'`) dans le store. La valeur initiale vient de `localStorage`, sinon de la préférence du système (`prefers-color-scheme`).
+2. L'action `toggleTheme` inverse le thème et l'enregistre dans `localStorage` (dans un `try/catch` : en navigation privée, le stockage peut être refusé).
+3. Dans `App.jsx`, un `useEffect` écrit `document.documentElement.dataset.theme = theme`, ce qui donne `<html data-theme="dark">`.
+4. Dans `index.css`, chaque thème redéfinit les **mêmes variables CSS** (`--bg`, `--card`, `--accent`...). Les composants n'utilisent que ces variables : aucun composant ne connaît les couleurs réelles.
+5. Un petit script dans `index.html` applique le thème **avant** que React démarre, pour éviter un flash de la mauvaise couleur au chargement.
+
+**Les tuiles du tableau de bord.** Une grille CSS de 12 colonnes (`.dash-grid`) ; chaque tuile prend 4, 5, 7 ou 12 colonnes (`span-4`...). Sous 1100 px, elles passent à 6 ou 12 colonnes, sous 860 px toutes prennent la largeur entière. Les tuiles colorées (`tile-dark`, `tile-accent`, `tile-alt`) **redéfinissent localement** `--muted` et `--stripe` : les composants à l'intérieur s'adaptent automatiquement au fond.
+
+**Les graphiques sans bibliothèque.** Ils sont dessinés en SVG à partir des données de l'API. Points à savoir expliquer :
+- `viewBox="0 0 320 130"` définit un système de coordonnées interne ; le SVG est ensuite mis à l'échelle de son conteneur.
+- Pour la courbe, `preserveAspectRatio="none"` permet de remplir toute la hauteur de la carte ; `vectorEffect="non-scaling-stroke"` garde un trait d'épaisseur constante ; le point final est une `<span>` positionnée en % pour rester rond.
+- `pathLength="100"` (jauge) et un cercle de rayon 15,915 (anneau, périmètre ≈ 100) permettent d'exprimer les longueurs en **pourcentages** avec `strokeDasharray`.
+- Les hachures sont des `<pattern>` SVG ou des `repeating-linear-gradient` CSS.
+- `useId()` donne un identifiant unique à chaque motif, pour éviter les conflits si un graphique apparaît deux fois.
+
+**Accessibilité.** L'interrupteur de thème a `role="switch"` et `aria-checked` ; les boutons icônes ont un `aria-label` et un `title` ; les graphiques ont un `aria-label` décrivant les valeurs.
+
+### 4.11 Le style (`index.css`)
 
 - **Variables CSS** (`--primary`...) pour changer facilement les couleurs.
 - **Grid** et **Flexbox** pour la mise en page ; `@media (max-width: 860px)` passe en une colonne sur mobile.
@@ -495,10 +526,10 @@ Un hook personnalisé est une fonction dont le nom commence par `use` et qui uti
 | Hooks d'état et d'effets | `useState`, `useEffect` dans presque toutes les pages, plus le hook personnalisé `useFetch` |
 | Routage | `App.jsx`, React Router |
 | Formulaires contrôlés | Login, Register, ProductForm, Profile, Caisse, avis public |
-| État global | Redux Toolkit : `auth` et `cart` |
+| État global | Redux Toolkit : `auth`, `cart` et `ui` (thème) |
 | Axios et intercepteurs | `api/axios.js` |
 | Gestion de session | `authSlice` + `localStorage` + `/auth/me` + intercepteur 401 |
-| Affichage conditionnel | Navbar (rôle), Loader, Message, actions selon le statut |
+| Affichage conditionnel | Sidebar (liens selon le rôle), Loader, Message, actions selon le statut, menu mobile |
 | Déploiement Atlas, Render, Vercel | README, section Déploiement ; `vercel.json` ; variables d'environnement |
 | GitHub, `.gitignore`, README | Racine du projet ; commits par étape |
 | Rapport avec captures | `docs/captures/` + ce document |
@@ -517,7 +548,7 @@ Un hook personnalisé est une fonction dont le nom commence par `use` et qui uti
 - avis sur commande non payée refusé, avis public accepté, deuxième avis refusé ;
 - tableau de bord et alertes, suppressions, route inconnue (404).
 
-**Tests dans un navigateur** (Playwright, sans erreur dans la console) :
+**Tests dans un navigateur** (Playwright, 21 vérifications, sans erreur dans la console) :
 - redirection vers `/login` quand on n'est pas connecté, puis retour à la page demandée après connexion ;
 - message d'erreur sur un mauvais mot de passe ;
 - création et modification d'un produit, liste du personnel avec profils ;
@@ -525,6 +556,8 @@ Un hook personnalisé est une fonction dont le nom commence par `use` et qui uti
 - panier (total, badge), envoi de commande, encaissement, annulation avec motif, profil enregistré ;
 - avis client depuis le lien public, dans une fenêtre sans connexion ;
 - jeton falsifié → déconnexion automatique ;
+- menu mobile qui s'ouvre et se ferme après navigation ;
+- changement de thème et mémorisation dans `localStorage` ;
 - affichage mobile sans débordement horizontal.
 
 ---
