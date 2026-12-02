@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import api from './api/axios';
-import Navbar from './components/Navbar';
+import Sidebar from './components/Sidebar';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -18,20 +18,27 @@ import PublicReviewPage from './pages/PublicReviewPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 export default function App() {
-  const token = useSelector((state) => state.auth.user?.token);
+  const user = useSelector((state) => state.auth.user);
+  const theme = useSelector((state) => state.ui.theme);
   const location = useLocation();
   const isPublicReview = location.pathname.startsWith('/donner-avis');
+  const showSidebar = Boolean(user) && !isPublicReview;
 
   // Gestion de session : au démarrage (ou si le jeton change), on vérifie qu'il est encore valide.
   // S'il a expiré, l'API répond 401 et l'intercepteur Axios déconnecte l'utilisateur.
   useEffect(() => {
-    if (token) api.get('/auth/me').catch(() => {});
-  }, [token]);
+    if (user?.token) api.get('/auth/me').catch(() => {});
+  }, [user?.token]);
+
+  // Le thème est appliqué sur <html data-theme="...">, ce qui change les variables CSS.
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   return (
-    <>
-      {!isPublicReview && <Navbar />}
-      <main className="container">
+    <div className={showSidebar ? 'layout' : 'layout no-sidebar'}>
+      {showSidebar && <Sidebar />}
+      <main className="content">
         <Routes>
           {/* Routes publiques */}
           <Route path="/login" element={<LoginPage />} />
@@ -57,6 +64,6 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
-    </>
+    </div>
   );
 }
