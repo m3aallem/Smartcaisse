@@ -31,6 +31,10 @@ export default function RegisterPage() {
   return (
     <div className="auth-page">
       <form className="card form auth-card" onSubmit={handleSubmit}>
+        <span className="brand">
+          <span className="brand-mark" aria-hidden="true" />
+          Smart<span>Caisse</span>
+        </span>
         <h1>Créer un compte</h1>
         <p className="muted">Le premier compte créé devient administrateur (gérant).</p>
         <Message variant="error">{localError || error}</Message>

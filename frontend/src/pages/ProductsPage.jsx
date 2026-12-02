@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
 import api, { getErrorMessage } from '../api/axios';
 import useFetch from '../hooks/useFetch';
 import ProductForm from '../components/ProductForm';
@@ -72,8 +73,17 @@ export default function ProductsPage() {
                       <td className={p.price - p.cost <= 0 ? 'negative' : ''}>{formatDT(p.price - p.cost)}</td>
                       <td>{p.available ? 'Disponible' : 'Indisponible'}</td>
                       <td className="actions">
-                        <button className="btn btn-small btn-light" onClick={() => setEditing(p)}>Modifier</button>
-                        <button className="btn btn-small btn-danger" onClick={() => remove(p)}>Supprimer</button>
+                        <button className="icon-btn" onClick={() => setEditing(p)} title="Modifier" aria-label={`Modifier ${p.name}`}>
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          className="icon-btn icon-btn-danger"
+                          onClick={() => remove(p)}
+                          title="Supprimer"
+                          aria-label={`Supprimer ${p.name}`}
+                        >
+                          <Trash2 size={16} />
+                        </button>
                       </td>
                     </tr>
                   ))}
