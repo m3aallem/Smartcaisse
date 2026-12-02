@@ -193,6 +193,7 @@ const getDashboard = asyncHandler(async (req, res) => {
   }
 
   res.status(200).json({
+    generatedAt: now, // heure du calcul, affichée par le front-end
     today: {
       revenue: todayRevenue,
       orders: todayOrders,

@@ -1,106 +1,264 @@
+import {
+  RefreshCw,
+  TrendingUp,
+  TrendingDown,
+  Sparkles,
+  ArrowUpRight,
+  Star,
+  Clock,
+  Receipt,
+  Trophy,
+} from 'lucide-react';
 import useFetch from '../hooks/useFetch';
 import Loader from '../components/Loader';
 import Message from '../components/Message';
-import StatCard from '../components/StatCard';
-import BarChart from '../components/BarChart';
+import BarChart from '../components/charts/BarChart';
+import AreaChart from '../components/charts/AreaChart';
+import Gauge from '../components/charts/Gauge';
+import Ring from '../components/charts/Ring';
 import { formatDT } from '../utils/format';
 
-const LEVEL_TO_VARIANT = { danger: 'error', warning: 'warning', info: 'info' };
-const shortDay = (iso) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
+const ALERT_TITLES = {
+  annulations: 'Annulations',
+  avis: 'Avis clients',
+  activite: 'Activité',
+  marge: 'Marge',
+  menu: 'Menu',
+};
+const shortDay = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short' });
+const round = (n) => Math.round(n).toLocaleString('fr-FR');
 
 // Tableau de bord du gérant : indicateurs, prévisions et alertes calculés par l'API.
 export default function DashboardPage() {
   const { data, loading, error, refetch } = useFetch('/stats/dashboard');
 
-  if (loading) return <Loader />;
+  if (loading && !data) return <Loader />;
   if (error) return <Message variant="error">{error}</Message>;
 
-  const { today, forecast, last7Days, topProducts, salesByHour, rating, alerts } = data;
+  const { today, forecast, last7Days, topProducts, salesByHour, rating, alerts, generatedAt } = data;
+
+  // Écart entre le chiffre d'affaires du jour et la prévision du jour.
+  const gap = forecast.today ? ((today.revenue - forecast.today) / forecast.today) * 100 : null;
+  const progress = forecast.today ? Math.min(today.revenue / forecast.today, 1) : 0;
+  const tallest = Math.max(today.revenue, forecast.today || 0, 1);
+  const weekTotal = last7Days.reduce((sum, d) => sum + d.revenue, 0);
+  const paid = today.orders;
+  const cancelled = today.cancelled;
+  const cancelRate = paid + cancelled ? Math.round((cancelled / (paid + cancelled)) * 100) : 0;
+  const peak = salesByHour.reduce((best, h) => (h.orders > (best?.orders ?? -1) ? h : best), null);
+  const updatedAt = new Date(generatedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
   return (
-    <div>
+    <div className="dashboard">
       <div className="page-header">
-        <h1>Tableau de bord</h1>
-        <button className="btn btn-light" onClick={refetch}>Actualiser</button>
+        <div>
+          <h1>Tableau de bord</h1>
+          <p className="muted">Mis à jour à {updatedAt}</p>
+        </div>
+        <button className="btn btn-light" onClick={refetch} disabled={loading}>
+          <RefreshCw size={16} className={loading ? 'spin' : ''} /> Actualiser
+        </button>
       </div>
 
-      <div className="stats-grid">
-        <StatCard
-          label="Chiffre d'affaires du jour"
-          value={formatDT(today.revenue)}
-          hint={forecast.today !== null ? `Prévu : ${formatDT(forecast.today)}` : null}
-        />
-        <StatCard label="Commandes payées" value={today.orders} hint={`${today.cancelled} annulation(s)`} />
-        <StatCard label="Panier moyen" value={formatDT(today.averageTicket)} />
-        <StatCard
-          label="Prévision demain"
-          value={forecast.tomorrow !== null ? formatDT(forecast.tomorrow) : '—'}
-          hint="Moyenne des 4 mêmes jours précédents"
-        />
-        <StatCard
-          label="Note clients (30 j)"
-          value={rating.average !== null ? `${rating.average} / 5` : '—'}
-          hint={`${rating.count} avis`}
-        />
-      </div>
+      <div className="dash-grid">
+        {/* 1. Ventes du jour : carte sombre avec comparaison prévu / encaissé */}
+        <section className="tile tile-dark span-7">
+          <div className="tile-head">
+            <div>
+              <h2>Ventes du jour</h2>
+              <p className="tile-sub">Encaissé comparé à la prévision</p>
+            </div>
+            <span className="chip-outline">Aujourd'hui</span>
+          </div>
+          <div className="hero-body">
+            <div className="hero-figure">
+              <span className="tile-sub">
+                Chiffre d'affaires
+                {gap !== null && (
+                  <span className={gap >= 0 ? 'trend up' : 'trend down'}>
+                    {gap >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
+                    {gap >= 0 ? '+' : ''}
+                    {Math.round(gap)} %
+                  </span>
+                )}
+              </span>
+              <strong className="big-number">{formatDT(today.revenue)}</strong>
+              <span className="tile-sub">
+                {today.orders} commandes payées · panier moyen {formatDT(today.averageTicket)}
+              </span>
+            </div>
+            <div className="duo-bars">
+              <div className="duo-col">
+                <span className="duo-label">Prévu</span>
+                <div className="duo-track">
+                  <div className="duo-fill" style={{ height: `${((forecast.today || 0) / tallest) * 100}%` }} />
+                </div>
+                <span className="duo-value">{round(forecast.today || 0)}</span>
+              </div>
+              <div className="duo-col">
+                <span className="duo-label">Encaissé</span>
+                <div className="duo-track">
+                  <div className="duo-fill" style={{ height: `${(today.revenue / tallest) * 100}%` }} />
+                </div>
+                <span className="duo-value">{round(today.revenue)}</span>
+              </div>
+            </div>
+          </div>
+        </section>
 
-      <section className="card">
-        <h2>Alertes intelligentes</h2>
-        {alerts.length === 0 ? (
-          <p className="muted">Aucune anomalie détectée.</p>
-        ) : (
-          alerts.map((a, index) => (
-            <Message key={index} variant={LEVEL_TO_VARIANT[a.level]}>
-              {a.message}
-            </Message>
-          ))
-        )}
-      </section>
+        {/* 2. Prévision : carte d'accent avec barre de progression */}
+        <section className="tile tile-accent span-5">
+          <div className="tile-head">
+            <h2>Prévision demain</h2>
+            <ArrowUpRight size={20} />
+          </div>
+          <strong className="big-number">{forecast.tomorrow !== null ? formatDT(forecast.tomorrow) : '—'}</strong>
+          <p className="tile-sub">Moyenne des 4 mêmes jours de la semaine</p>
+          <div className="progress-block">
+            <div className="progress-text">
+              <span>Objectif du jour atteint</span>
+              <strong>{Math.round(progress * 100)} %</strong>
+            </div>
+            <div className="progress">
+              <div className="progress-fill" style={{ width: `${progress * 100}%` }} />
+              <span className="progress-dot" style={{ left: `${progress * 100}%` }} />
+            </div>
+          </div>
+        </section>
 
-      <div className="two-cols">
-        <section className="card">
-          <h2>Chiffre d'affaires, 7 derniers jours</h2>
+        {/* 3. Commandes du jour : anneau payées / annulées */}
+        <section className="tile span-4">
+          <div className="tile-head">
+            <h2>Commandes du jour</h2>
+            <Receipt size={18} className="muted" />
+          </div>
+          <div className="ring-row">
+            <Ring
+              size={150}
+              segments={[
+                { label: 'Payées', value: paid, className: 'seg-main' },
+                { label: 'Annulées', value: cancelled, className: 'seg-alt' },
+              ]}
+            >
+              <strong>{paid + cancelled}</strong>
+              <span className="muted small">commandes</span>
+            </Ring>
+          </div>
+          <ul className="legend">
+            <li>
+              <span className="dot seg-main-bg" /> Payées <strong>{paid}</strong>
+            </li>
+            <li>
+              <span className="dot seg-alt-bg" /> Annulées <strong>{cancelled} ({cancelRate} %)</strong>
+            </li>
+          </ul>
+        </section>
+
+        {/* 4. Satisfaction : jauge sur 5 */}
+        <section className="tile span-4">
+          <div className="tile-head">
+            <h2>Satisfaction clients</h2>
+            <Star size={18} className="muted" />
+          </div>
+          <div className="tile-inner tile-accent-soft">
+            <Gauge value={rating.average} max={5}>
+              <strong className="mid-number">{rating.average ?? '—'}</strong>
+              <span className="small">sur 5</span>
+            </Gauge>
+            <p className="tile-sub center">{rating.count} avis sur 30 jours</p>
+          </div>
+        </section>
+
+        {/* 5. Heures de pointe */}
+        <section className="tile span-4">
+          <div className="tile-head">
+            <h2>Heures de pointe</h2>
+            <Clock size={18} className="muted" />
+          </div>
+          <p className="tile-sub">
+            {peak ? `Pic à ${peak.hour}h · commandes sur 30 jours` : 'Commandes sur 30 jours'}
+          </p>
           <BarChart
-            data={last7Days.map((d) => ({ ...d, day: shortDay(d.date) }))}
-            labelKey="day"
-            valueKey="revenue"
-            format={(v) => Math.round(v)}
+            data={salesByHour.map((h) => ({ ...h, label: `${h.hour}` }))}
+            labelKey="label"
+            valueKey="orders"
+            height={150}
           />
         </section>
-        <section className="card">
-          <h2>Heures de pointe (commandes, 30 jours)</h2>
-          <BarChart data={salesByHour.map((h) => ({ ...h, label: `${h.hour}h` }))} labelKey="label" valueKey="orders" />
+
+        {/* 6. Alertes : frise verticale */}
+        <section className="tile span-5">
+          <div className="tile-head">
+            <div className="title-with-icon">
+              <span className="icon-circle">
+                <Sparkles size={18} />
+              </span>
+              <h2>Alertes intelligentes</h2>
+            </div>
+            <span className="count-chip">{alerts.length}</span>
+          </div>
+          {alerts.length === 0 ? (
+            <p className="muted">Aucune anomalie détectée.</p>
+          ) : (
+            <ol className="timeline">
+              {alerts.map((a, index) => (
+                <li key={index} className={`timeline-item level-${a.level}`}>
+                  <span className="timeline-dot" />
+                  <strong>{ALERT_TITLES[a.type] || 'Alerte'}</strong>
+                  <p>{a.message}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        {/* 7. Chiffre d'affaires sur 7 jours : carte lavande avec courbe */}
+        <section className="tile tile-alt span-7">
+          <div className="tile-head">
+            <div>
+              <h2>Chiffre d'affaires, 7 jours</h2>
+              <strong className="big-number">{formatDT(weekTotal)}</strong>
+            </div>
+            <ArrowUpRight size={20} />
+          </div>
+          <AreaChart
+            data={last7Days.map((d) => ({ label: shortDay(d.date), value: d.revenue }))}
+            format={formatDT}
+            height={140}
+          />
+        </section>
+
+        {/* 8. Meilleurs produits */}
+        <section className="tile span-12">
+          <div className="tile-head">
+            <div className="title-with-icon">
+              <span className="icon-circle">
+                <Trophy size={18} />
+              </span>
+              <h2>Top 5 des produits, 30 jours</h2>
+            </div>
+          </div>
+          <ul className="rank-list">
+            {topProducts.map((p, index) => (
+              <li key={p._id}>
+                <span className="rank">{index + 1}</span>
+                <div className="grow">
+                  <strong>{p.name}</strong>
+                  <div className="muted small">
+                    {p.category} · {p.quantity} vendus
+                  </div>
+                </div>
+                <div className="rank-figure">
+                  <strong>{formatDT(p.revenue)}</strong>
+                  <span className={p.margin < 0 ? 'margin-chip negative' : 'margin-chip'}>
+                    marge {formatDT(p.margin)}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
-
-      <section className="card">
-        <h2>Top 5 des produits (30 jours)</h2>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Produit</th>
-                <th>Catégorie</th>
-                <th>Quantité</th>
-                <th>Chiffre d'affaires</th>
-                <th>Marge</th>
-              </tr>
-            </thead>
-            <tbody>
-              {topProducts.map((p) => (
-                <tr key={p._id}>
-                  <td>{p.name}</td>
-                  <td>{p.category}</td>
-                  <td>{p.quantity}</td>
-                  <td>{formatDT(p.revenue)}</td>
-                  <td className={p.margin < 0 ? 'negative' : ''}>{formatDT(p.margin)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
     </div>
   );
 }
