@@ -1,0 +1,13 @@
+# Dépendances
+node_modules/
+
+# Variables d'environnement (secrets) : ne jamais les envoyer sur GitHub
+.env
+.env.local
+
+# Builds
+frontend/dist/
+
+# Divers
+.DS_Store
+*.log
