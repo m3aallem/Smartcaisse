@@ -1,0 +1,213 @@
+const Order = require('../models/Order');
+const Product = require('../models/Product');
+const Review = require('../models/Review');
+const asyncHandler = require('../utils/asyncHandler');
+
+// La Tunisie est à UTC+1 toute l'année (pas d'heure d'été).
+const TZ = 'Africa/Tunis';
+const OFFSET_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Minuit (heure de Tunis) du jour de "date", exprimé en UTC.
+const startOfDayTunis = (date) => {
+  const local = new Date(date.getTime() + OFFSET_MS);
+  local.setUTCHours(0, 0, 0, 0);
+  return new Date(local.getTime() - OFFSET_MS);
+};
+// Clé "AAAA-MM-JJ" d'une date, en heure de Tunis (même format que $dateToString plus bas).
+const dayKey = (date) => new Date(date.getTime() + OFFSET_MS).toISOString().slice(0, 10);
+const round3 = (n) => Math.round(n * 1000) / 1000;
+
+// Prévision simple : moyenne du chiffre d'affaires du même jour de la semaine
+// sur les 4 semaines précédentes (ex : pour un vendredi, les 4 derniers vendredis).
+const forecastFor = (targetDayStart, revenueByDay) => {
+  const values = [1, 2, 3, 4]
+    .map((w) => revenueByDay[dayKey(new Date(targetDayStart.getTime() - w * 7 * DAY_MS))])
+    .filter((v) => v !== undefined);
+  if (values.length === 0) return null;
+  return round3(values.reduce((s, v) => s + v, 0) / values.length);
+};
+
+// @desc   Tableau de bord intelligent du gérant
+// @route  GET /api/stats/dashboard  (admin)
+const getDashboard = asyncHandler(async (req, res) => {
+  const now = new Date();
+  const todayStart = startOfDayTunis(now);
+  const tomorrowStart = new Date(todayStart.getTime() + DAY_MS);
+  const since7 = new Date(todayStart.getTime() - 6 * DAY_MS);
+  const since30 = new Date(todayStart.getTime() - 29 * DAY_MS);
+  const since35 = new Date(todayStart.getTime() - 35 * DAY_MS);
+
+  // Plusieurs requêtes indépendantes lancées en parallèle avec Promise.all.
+  const [daily, topProducts, byHour, serverStats, ratingAgg, negativeReviews, products, cancelledToday] =
+    await Promise.all([
+      // 1. Chiffre d'affaires et nombre de commandes payées par jour (35 derniers jours)
+      Order.aggregate([
+        { $match: { status: 'payee', paidAt: { $gte: since35 } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$paidAt', timezone: TZ } },
+            revenue: { $sum: '$total' },
+            orders: { $sum: 1 },
+          },
+        },
+      ]),
+
+      // 2. Top 5 des produits sur 30 jours, avec la marge
+      Order.aggregate([
+        { $match: { status: 'payee', paidAt: { $gte: since30 } } },
+        { $unwind: '$items' }, // une ligne par produit vendu
+        {
+          $group: {
+            _id: '$items.product',
+            quantity: { $sum: '$items.quantity' },
+            revenue: { $sum: { $multiply: ['$items.quantity', '$items.unitPrice'] } },
+          },
+        },
+        { $lookup: { from: 'products', localField: '_id', foreignField: '_id', as: 'product' } },
+        { $unwind: '$product' },
+        {
+          $project: {
+            name: '$product.name',
+            category: '$product.category',
+            quantity: 1,
+            revenue: 1,
+            margin: { $subtract: ['$revenue', { $multiply: ['$quantity', '$product.cost'] }] },
+          },
+        },
+        { $sort: { revenue: -1 } },
+        { $limit: 5 },
+      ]),
+
+      // 3. Affluence par heure sur 30 jours (heures de pointe)
+      Order.aggregate([
+        { $match: { status: 'payee', paidAt: { $gte: since30 } } },
+        {
+          $group: {
+            _id: { $hour: { date: '$paidAt', timezone: TZ } },
+            orders: { $sum: 1 },
+            revenue: { $sum: '$total' },
+          },
+        },
+        { $sort: { _id: 1 } },
+      ]),
+
+      // 4. Commandes et annulations par serveur sur 7 jours
+      Order.aggregate([
+        { $match: { createdAt: { $gte: since7 } } },
+        {
+          $group: {
+            _id: '$server',
+            total: { $sum: 1 },
+            cancelled: { $sum: { $cond: [{ $eq: ['$status', 'annulee'] }, 1, 0] } },
+          },
+        },
+        { $lookup: { from: 'users', localField: '_id', foreignField: '_id', as: 'server' } },
+        { $unwind: '$server' },
+        { $project: { name: '$server.name', total: 1, cancelled: 1 } },
+      ]),
+
+      // 5. Note moyenne des avis sur 30 jours
+      Review.aggregate([
+        { $match: { createdAt: { $gte: since30 } } },
+        { $group: { _id: null, average: { $avg: '$rating' }, count: { $sum: 1 } } },
+      ]),
+
+      // 6. Avis négatifs de la semaine
+      Review.countDocuments({ createdAt: { $gte: since7 }, rating: { $lte: 2 } }),
+
+      // 7. Produits du menu (pour les marges et les produits qui ne se vendent pas)
+      Product.find({ available: true }),
+
+      // 8. Annulations du jour
+      Order.countDocuments({ status: 'annulee', updatedAt: { $gte: todayStart } }),
+    ]);
+
+  // --- Indicateurs du jour ---
+  const revenueByDay = Object.fromEntries(daily.map((d) => [d._id, d.revenue]));
+  const ordersByDay = Object.fromEntries(daily.map((d) => [d._id, d.orders]));
+  const todayRevenue = round3(revenueByDay[dayKey(now)] || 0);
+  const todayOrders = ordersByDay[dayKey(now)] || 0;
+
+  // --- Courbe des 7 derniers jours ---
+  const last7Days = Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(todayStart.getTime() - (6 - i) * DAY_MS);
+    return { date: dayKey(day), revenue: round3(revenueByDay[dayKey(day)] || 0) };
+  });
+
+  // --- Prévisions ---
+  const forecastToday = forecastFor(todayStart, revenueByDay);
+  const forecastTomorrow = forecastFor(tomorrowStart, revenueByDay);
+
+  // --- Alertes automatiques (règles simples, première version de l'"IA") ---
+  const alerts = [];
+
+  serverStats.forEach((s) => {
+    const rate = s.cancelled / s.total;
+    if (s.total >= 5 && rate >= 0.15) {
+      alerts.push({
+        level: 'danger',
+        type: 'annulations',
+        message: `Taux d'annulation élevé pour ${s.name} : ${Math.round(rate * 100)} % (${s.cancelled} sur ${s.total}) sur 7 jours.`,
+      });
+    }
+  });
+
+  if (negativeReviews > 0) {
+    alerts.push({
+      level: 'warning',
+      type: 'avis',
+      message: `${negativeReviews} avis négatif(s) (note ≤ 2/5) cette semaine. Consultez-les rapidement.`,
+    });
+  }
+
+  const tunisHour = new Date(now.getTime() + OFFSET_MS).getUTCHours();
+  if (forecastToday && tunisHour >= 15 && todayRevenue < forecastToday * 0.5) {
+    alerts.push({
+      level: 'warning',
+      type: 'activite',
+      message: `Activité faible : ${todayRevenue} DT encaissés contre ${forecastToday} DT prévus aujourd'hui.`,
+    });
+  }
+
+  products
+    .filter((p) => p.price <= p.cost)
+    .forEach((p) =>
+      alerts.push({
+        level: 'danger',
+        type: 'marge',
+        message: `Marge nulle ou négative sur « ${p.name} » : prix ${p.price} DT, coût ${p.cost} DT.`,
+      })
+    );
+
+  const soldIds = new Set(topProducts.map((p) => p._id.toString()));
+  const soldAll = await Order.distinct('items.product', { status: 'payee', paidAt: { $gte: since30 } });
+  soldAll.forEach((id) => soldIds.add(id.toString()));
+  const neverSold = products.filter((p) => !soldIds.has(p._id.toString()));
+  if (neverSold.length > 0) {
+    alerts.push({
+      level: 'info',
+      type: 'menu',
+      message: `Aucune vente sur 30 jours : ${neverSold.map((p) => p.name).join(', ')}. À retirer ou à mettre en avant ?`,
+    });
+  }
+
+  res.status(200).json({
+    today: {
+      revenue: todayRevenue,
+      orders: todayOrders,
+      averageTicket: todayOrders ? round3(todayRevenue / todayOrders) : 0,
+      cancelled: cancelledToday,
+    },
+    forecast: { today: forecastToday, tomorrow: forecastTomorrow },
+    last7Days,
+    topProducts: topProducts.map((p) => ({ ...p, revenue: round3(p.revenue), margin: round3(p.margin) })),
+    salesByHour: byHour.map((h) => ({ hour: h._id, orders: h.orders, revenue: round3(h.revenue) })),
+    rating: ratingAgg[0]
+      ? { average: Math.round(ratingAgg[0].average * 10) / 10, count: ratingAgg[0].count }
+      : { average: null, count: 0 },
+    alerts,
+  });
+});
+
+module.exports = { getDashboard };
