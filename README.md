@@ -124,8 +124,11 @@ Codes HTTP utilisés : 200, 201, 400 (données invalides), 401 (non authentifié
 
 ## Liens
 
-- Front-end en ligne : *à compléter*
-- API en ligne : *à compléter*
+- **Application en ligne (Vercel) :** https://smartcaisse-app.vercel.app
+- **API en ligne (Render) :** https://smartcaisse-api.onrender.com/api/health
+- Comptes de démonstration : voir le tableau ci-dessus (admin@smartcaisse.tn / admin123)
+
+> L'API est hébergée sur le plan gratuit de Render : après une période d'inactivité, la première requête peut prendre 30 à 60 secondes.
 
 ## Licence
 
