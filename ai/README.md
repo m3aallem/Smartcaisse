@@ -1,0 +1,39 @@
+# SmartCaisse AI
+
+La couche intelligente de SmartCaisse, en Python : des modèles qui transforment les ventes d'une caisse en décisions (combien préparer demain, où l'argent se perd, quoi changer au menu).
+
+| Phase | Sujet | État |
+| --- | --- | --- |
+| 1 | Prévision des ventes à 7 jours | Faite : [explications et résultats](docs/PHASE1_PREVISION.md) |
+| 2 | Analyse du menu et des paniers | À faire |
+| 3 | Détection d'anomalies (annulations, pertes) | À faire |
+| 4 | Agent IA (outils + base de connaissances) | À faire |
+
+## Installation
+
+Python 3.11 ou plus récent.
+
+```bash
+cd ai
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python scripts/download_data.py          # télécharge les données publiques dans data/raw/
+python scripts/run_forecast_benchmark.py # phase 1 : compare les méthodes de prévision
+```
+
+Les données téléchargées ne sont pas versionnées sur GitHub (`data/raw/` est ignoré) : chaque source a sa propre licence.
+
+## Structure
+
+```
+ai/
+├── smartcaisse_ai/
+│   ├── data.py       # chargement des sources et format commun des ventes
+│   ├── calendar.py   # jours fériés et événements
+│   ├── forecast.py   # méthodes de prévision et variables du modèle
+│   └── evaluate.py   # backtest et mesures d'erreur
+├── scripts/          # téléchargement des données, lancement des expériences
+├── reports/          # résultats (JSON) et graphiques
+└── docs/             # explication détaillée de chaque phase
+```

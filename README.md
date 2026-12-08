@@ -56,10 +56,15 @@ smartcaisse/
 │       ├── hooks/useFetch.js # hook personnalisé de chargement
 │       ├── components/       # composants réutilisables (+ charts/ : graphiques SVG)
 │       └── pages/            # une page par écran
+├── ai/                       # couche intelligente en Python (prévision, puis analyses et agent)
 └── docs/
     ├── EXPLICATIONS.md       # explication détaillée de tout le code
     └── captures/             # captures d'écran
 ```
+
+## Intelligence artificielle (en cours)
+
+Le dossier [`ai/`](ai/README.md) contient la couche intelligente, en Python. Phase 1 faite : un modèle LightGBM de prévision des ventes à 7 jours, testé sur 8 semaines ([résultats et explications](ai/docs/PHASE1_PREVISION.md)).
 
 ## Lancer le projet en local
 

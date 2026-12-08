@@ -1,0 +1,8 @@
+# Environnement Python local
+.venv/
+__pycache__/
+*.pyc
+
+# Données téléchargées (licences des sources : on ne les redistribue pas sur GitHub)
+data/raw/
+data/processed/
