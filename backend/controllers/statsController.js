@@ -2,6 +2,7 @@ const Order = require('../models/Order');
 const Product = require('../models/Product');
 const Review = require('../models/Review');
 const asyncHandler = require('../utils/asyncHandler');
+const { getAiForecast } = require('../services/aiForecast');
 
 // La Tunisie est à UTC+1 toute l'année (pas d'heure d'été).
 const TZ = 'Africa/Tunis';
@@ -17,6 +18,8 @@ const startOfDayTunis = (date) => {
 // Clé "AAAA-MM-JJ" d'une date, en heure de Tunis (même format que $dateToString plus bas).
 const dayKey = (date) => new Date(date.getTime() + OFFSET_MS).toISOString().slice(0, 10);
 const round3 = (n) => Math.round(n * 1000) / 1000;
+const HISTORY_DAYS = 180; // historique envoyé au modèle IA
+const FORECAST_DAYS = 7;
 
 // Prévision simple : moyenne du chiffre d'affaires du même jour de la semaine
 // sur les 4 semaines précédentes (ex : pour un vendredi, les 4 derniers vendredis).
@@ -33,17 +36,16 @@ const forecastFor = (targetDayStart, revenueByDay) => {
 const getDashboard = asyncHandler(async (req, res) => {
   const now = new Date();
   const todayStart = startOfDayTunis(now);
-  const tomorrowStart = new Date(todayStart.getTime() + DAY_MS);
   const since7 = new Date(todayStart.getTime() - 6 * DAY_MS);
   const since30 = new Date(todayStart.getTime() - 29 * DAY_MS);
-  const since35 = new Date(todayStart.getTime() - 35 * DAY_MS);
+  const sinceHistory = new Date(todayStart.getTime() - HISTORY_DAYS * DAY_MS);
 
   // Plusieurs requêtes indépendantes lancées en parallèle avec Promise.all.
   const [daily, topProducts, byHour, serverStats, ratingAgg, negativeReviews, products, cancelledToday] =
     await Promise.all([
-      // 1. Chiffre d'affaires et nombre de commandes payées par jour (35 derniers jours)
+      // 1. Chiffre d'affaires et nombre de commandes payées par jour (180 derniers jours)
       Order.aggregate([
-        { $match: { status: 'payee', paidAt: { $gte: since35 } } },
+        { $match: { status: 'payee', paidAt: { $gte: sinceHistory } } },
         {
           $group: {
             _id: { $dateToString: { format: '%Y-%m-%d', date: '$paidAt', timezone: TZ } },
@@ -136,8 +138,27 @@ const getDashboard = asyncHandler(async (req, res) => {
   });
 
   // --- Prévisions ---
-  const forecastToday = forecastFor(todayStart, revenueByDay);
-  const forecastTomorrow = forecastFor(tomorrowStart, revenueByDay);
+  // --- Prévisions des 7 prochains jours (aujourd'hui compris) ---
+  // Règle simple, toujours calculée : elle sert de comparaison et de solution de secours.
+  const nextDays = Array.from({ length: FORECAST_DAYS }, (_, i) => new Date(todayStart.getTime() + i * DAY_MS));
+  const ruleForecast = nextDays.map((day) => ({ date: dayKey(day), value: forecastFor(day, revenueByDay) }));
+
+  // Historique pour le modèle IA : journées COMPLÈTES uniquement (jusqu'à hier), jours sans vente = 0.
+  const history = [];
+  const firstSaleDay = daily.map((d) => d._id).sort()[0];
+  for (let t = sinceHistory.getTime(); t < todayStart.getTime(); t += DAY_MS) {
+    const key = dayKey(new Date(t));
+    if (firstSaleDay && key >= firstSaleDay) history.push({ date: key, value: round3(revenueByDay[key] || 0) });
+  }
+  const ai = history.length >= 35 ? await getAiForecast(history, { country: 'TN', horizon: FORECAST_DAYS }) : null;
+
+  const next7 = nextDays.map((day, i) => ({
+    date: dayKey(day),
+    value: ai && ai.forecast[i] ? round3(ai.forecast[i].value) : ruleForecast[i].value,
+    rule: ruleForecast[i].value, // pour comparer l'IA et la règle
+  }));
+  const forecastToday = next7[0].value;
+  const forecastTomorrow = next7[1].value;
 
   // --- Alertes automatiques (règles simples, première version de l'"IA") ---
   const alerts = [];
@@ -200,7 +221,18 @@ const getDashboard = asyncHandler(async (req, res) => {
       averageTicket: todayOrders ? round3(todayRevenue / todayOrders) : 0,
       cancelled: cancelledToday,
     },
-    forecast: { today: forecastToday, tomorrow: forecastTomorrow },
+    forecast: {
+      today: forecastToday,
+      tomorrow: forecastTomorrow,
+      next7,
+      // D'où vient la prévision affichée :
+      // "ia" = modèle retenu par le service IA ; "regle-validee" = le service IA a vérifié que la
+      // règle simple est plus précise pour ce café ; "regle" = service IA non disponible.
+      source: !ai ? 'regle' : ai.method === 'lightgbm' ? 'ia' : 'regle-validee',
+      method: ai ? ai.method : 'same_weekday_mean',
+      message: ai ? ai.message : 'Moyenne des 4 mêmes jours de la semaine (service IA non disponible).',
+      validation: ai ? ai.validation : null, // erreurs mesurées sur les 4 dernières semaines
+    },
     last7Days,
     topProducts: topProducts.map((p) => ({ ...p, revenue: round3(p.revenue), margin: round3(p.margin) })),
     salesByHour: byHour.map((h) => ({ hour: h._id, orders: h.orders, revenue: round3(h.revenue) })),

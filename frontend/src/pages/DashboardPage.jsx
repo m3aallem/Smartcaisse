@@ -8,6 +8,7 @@ import {
   Clock,
   Receipt,
   Trophy,
+  BrainCircuit,
 } from 'lucide-react';
 import useFetch from '../hooks/useFetch';
 import Loader from '../components/Loader';
@@ -16,6 +17,7 @@ import BarChart from '../components/charts/BarChart';
 import AreaChart from '../components/charts/AreaChart';
 import Gauge from '../components/charts/Gauge';
 import Ring from '../components/charts/Ring';
+import ForecastBars from '../components/charts/ForecastBars';
 import { formatDT } from '../utils/format';
 
 const ALERT_TITLES = {
@@ -25,6 +27,7 @@ const ALERT_TITLES = {
   marge: 'Marge',
   menu: 'Menu',
 };
+const SOURCE_LABELS = { ia: 'IA', 'regle-validee': 'Règle vérifiée', regle: 'Règle' };
 const shortDay = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short' });
 const round = (n) => Math.round(n).toLocaleString('fr-FR');
 
@@ -46,6 +49,8 @@ export default function DashboardPage() {
   const cancelled = today.cancelled;
   const cancelRate = paid + cancelled ? Math.round((cancelled / (paid + cancelled)) * 100) : 0;
   const peak = salesByHour.reduce((best, h) => (h.orders > (best?.orders ?? -1) ? h : best), null);
+  const isAi = forecast.source === 'ia';
+  const weekForecast = (forecast.next7 || []).reduce((sum, d) => sum + (d.value || 0), 0);
   const updatedAt = new Date(generatedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
   return (
@@ -110,10 +115,20 @@ export default function DashboardPage() {
         <section className="tile tile-accent span-5">
           <div className="tile-head">
             <h2>Prévision demain</h2>
-            <ArrowUpRight size={20} />
+            {/* Badge : la prévision vient-elle du modèle IA ou de la règle de secours ? */}
+            <span className={isAi ? 'source-badge ai' : 'source-badge'} title={forecast.message}>
+              {SOURCE_LABELS[forecast.source] || 'Règle'}
+            </span>
           </div>
           <strong className="big-number">{forecast.tomorrow !== null ? formatDT(forecast.tomorrow) : '—'}</strong>
-          <p className="tile-sub">Moyenne des 4 mêmes jours de la semaine</p>
+          <p className="tile-sub">
+            {isAi ? 'Modèle LightGBM : tendance, calendrier tunisien' : 'Moyenne des 4 mêmes jours de la semaine'}
+          </p>
+          {forecast.validation && (
+            <p className="tile-sub">
+              Erreur sur 4 semaines : IA {forecast.validation.wmape_model} % · règle {forecast.validation.wmape_rule} %
+            </p>
+          )}
           <div className="progress-block">
             <div className="progress-text">
               <span>Objectif du jour atteint</span>
@@ -228,7 +243,33 @@ export default function DashboardPage() {
           />
         </section>
 
-        {/* 8. Meilleurs produits */}
+        {/* 8. Prévision des 7 prochains jours : IA comparée à la règle */}
+        <section className="tile span-12">
+          <div className="tile-head">
+            <div className="title-with-icon">
+              <span className="icon-circle">
+                <BrainCircuit size={18} />
+              </span>
+              <div>
+                <h2>Prévision des 7 prochains jours</h2>
+                <p className="tile-sub">{forecast.message}</p>
+              </div>
+            </div>
+            <div className="fc-total">
+              <span className="tile-sub">Total prévu</span>
+              <strong>{formatDT(weekForecast)}</strong>
+            </div>
+          </div>
+          <ForecastBars data={forecast.next7} format={formatDT} showRule={isAi} />
+          {isAi && (
+            <p className="tile-sub fc-legend">
+              <span className="fc-legend-bar" /> Prévision IA
+              <span className="fc-legend-rule" /> Ancienne règle (moyenne des 4 mêmes jours)
+            </p>
+          )}
+        </section>
+
+        {/* 9. Meilleurs produits */}
         <section className="tile span-12">
           <div className="tile-head">
             <div className="title-with-icon">

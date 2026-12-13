@@ -73,10 +73,11 @@ const run = async () => {
   const sellable = products.filter((p) => p.name !== 'Fondant au chocolat');
   const drinks = sellable.filter((p) => p.category.startsWith('Boissons'));
 
-  // 28 jours de commandes, plus nombreuses le week-end.
+  // 120 jours de commandes (assez pour que le modèle IA puisse apprendre), plus nombreuses le week-end.
+  const DAYS = 120;
   const orders = [];
   const now = Date.now();
-  for (let d = 27; d >= 0; d--) {
+  for (let d = DAYS - 1; d >= 0; d--) {
     const day = new Date(now - d * 24 * 3600 * 1000);
     const weekend = [0, 5, 6].includes(day.getUTCDay()); // vendredi, samedi, dimanche
     const count = (weekend ? 28 : 18) + Math.floor(random() * 6);

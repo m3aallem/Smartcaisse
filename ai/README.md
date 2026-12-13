@@ -6,6 +6,7 @@ La couche intelligente de SmartCaisse, en Python : des modèles qui transforment
 | --- | --- | --- |
 | 1 | Prévision des ventes à 7 jours | Faite : [explications et résultats](docs/PHASE1_PREVISION.md) |
 | 1b | Calendrier tunisien (fériés, Ramadan, Aïd, vacances, saison) | Fait : [explications](docs/CALENDRIER_TUNISIEN.md) |
+| 1c | Service IA branché sur le tableau de bord | Fait : [explications](docs/SERVICE_IA.md) |
 | 2 | Analyse du menu et des paniers | À faire |
 | 3 | Détection d'anomalies (annulations, pertes) | À faire |
 | 4 | Agent IA (outils + base de connaissances) | À faire |
@@ -23,6 +24,7 @@ python scripts/download_data.py          # télécharge les données publiques d
 python scripts/run_forecast_benchmark.py # phase 1 : compare les méthodes de prévision
 python scripts/export_tunisia_calendar.py 2026 2027  # calendrier tunisien lisible
 pytest                                   # tests automatiques
+uvicorn service.app:app --reload --port 8000  # service IA (documentation sur /docs)
 ```
 
 Les données téléchargées ne sont pas versionnées sur GitHub (`data/raw/` est ignoré) : chaque source a sa propre licence.
@@ -35,7 +37,9 @@ ai/
 │   ├── data.py       # chargement des sources et format commun des ventes
 │   ├── calendar.py   # calendrier tunisien : fériés, Ramadan, Aïd, vacances, saison
 │   ├── forecast.py   # méthodes de prévision et variables du modèle
+│   ├── predict.py    # prévision en production, avec choix automatique de la méthode
 │   └── evaluate.py   # backtest et mesures d'erreur
+├── service/          # service web FastAPI appelé par l'API Express
 ├── scripts/          # téléchargement des données, expériences, export du calendrier
 ├── tests/            # tests automatiques (pytest)
 ├── reports/          # résultats (JSON) et graphiques
