@@ -30,7 +30,7 @@ LABELS = {
 
 
 def run(name: str, daily, weather) -> dict:
-    results = backtest(daily, weather)
+    results = backtest(daily, weather, country="US")  # jeu de test new-yorkais
     table = summarize(results, METHODS)
     per_horizon = {
         method: [round(wmape(g["y"].to_numpy(), g[method].to_numpy()), 2) for _, g in results.groupby("horizon")]

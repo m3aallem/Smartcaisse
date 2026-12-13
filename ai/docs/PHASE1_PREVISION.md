@@ -1,6 +1,6 @@
 # Phase 1 : prévision des ventes à 7 jours
 
-**Résultat :** sur 8 semaines de test, un modèle LightGBM réduit l'erreur de prévision du chiffre d'affaires de **15,5 % à 8,9 %** par rapport à la méthode actuellement en production, et ce, chaque semaine testée. Une partie de ce gain vient d'un défaut du jeu de données (fictif) : en retirant ce facteur, le gain réaliste est d'environ **17 %** (15,5 % → 12,9 %). La méthode est prête à être testée sur de vraies données de cafés tunisiens.
+**Résultat :** sur 8 semaines de test, un modèle LightGBM réduit l'erreur de prévision du chiffre d'affaires de **15,5 % à 8,8 %** par rapport à la méthode actuellement en production, et ce, chaque semaine testée. Une partie de ce gain vient d'un défaut du jeu de données (fictif) : en retirant ce facteur, le gain réaliste est d'environ **18 %** (15,5 % → 12,8 %). La méthode est prête à être testée sur de vraies données de cafés tunisiens.
 
 ---
 
@@ -52,7 +52,8 @@ Pour imiter la réalité, on se place un soir donné (la **coupure**) et on pré
 | --- | --- |
 | `series_code` | Quel café (ou café × catégorie) |
 | `horizon` | Prévision à J+1, J+2... J+7 |
-| `dow`, `is_weekend`, `day_of_month`, `holiday` | Calendrier du jour prévu |
+| `dow`, `is_weekend`, `day_of_month` | Jour de la semaine et du mois |
+| Variables du calendrier | Jours fériés, veilles, Ramadan, Aïd, vacances scolaires, saison touristique, jours avant la fin du mois : voir [le calendrier tunisien](CALENDRIER_TUNISIEN.md) |
 | `ratio_7`, `ratio_14` | Moyenne des 7 et 14 derniers jours, divisée par le niveau des 28 derniers jours : **la tendance récente** |
 | `ratio_same_weekday`, `ratio_last_week` | Les deux méthodes simples, en rapport au niveau |
 | `temp_max`, `rain_mm` | Météo du jour prévu (variante météo) |
@@ -79,9 +80,9 @@ Au total : 168 prévisions pour le chiffre d'affaires, 1 512 pour les quantités
 
 | Méthode | Erreur (WMAPE) | Biais |
 | --- | --- | --- |
-| **LightGBM (calendrier + tendance)** | **8,85 %** | +0,4 % |
-| LightGBM + météo | 10,26 % | +3,3 % |
-| LightGBM sans le jour du mois (contrôle) | 12,86 % | +1,2 % |
+| **LightGBM (calendrier + tendance)** | **8,84 %** | +1,1 % |
+| LightGBM + météo | 9,87 % | +3,0 % |
+| LightGBM sans le jour du mois (contrôle) | 12,78 % | +1,1 % |
 | Méthode actuelle | 15,52 % | −8,2 % |
 | Même jour la semaine dernière | 17,53 % | −2,8 % |
 
@@ -89,9 +90,9 @@ Au total : 168 prévisions pour le chiffre d'affaires, 1 512 pour les quantités
 
 | Méthode | Erreur (WMAPE) | Biais |
 | --- | --- | --- |
-| **LightGBM (calendrier + tendance)** | **15,44 %** | +1,5 % |
-| LightGBM + météo | 16,15 % | +2,4 % |
-| LightGBM sans le jour du mois (contrôle) | 18,78 % | +2,2 % |
+| **LightGBM (calendrier + tendance)** | **15,52 %** | +1,7 % |
+| LightGBM + météo | 16,25 % | +2,9 % |
+| LightGBM sans le jour du mois (contrôle) | 18,73 % | +2,2 % |
 | Méthode actuelle | 22,65 % | −7,7 % |
 | Même jour la semaine dernière | 26,57 % | −2,6 % |
 
@@ -104,10 +105,10 @@ Au total : 168 prévisions pour le chiffre d'affaires, 1 512 pour les quantités
 
 ## 5. Les limites, dites honnêtement
 
-**Le jeu de données est fictif, et cela se voit.** L'importance des variables montre que le modèle s'appuie à **56 % sur le jour du mois**. Ce jeu de données contient un cycle mensuel artificiellement fort (de 0,74 à 1,12 fois la moyenne selon le jour), mais **presque aucune différence entre la semaine et le week-end**, et **aucun lien avec la météo** (corrélation de 0,03). Un vrai café montre l'inverse.
+**Le jeu de données est fictif, et cela se voit.** L'importance des variables montre que le modèle s'appuie à **56 % sur le jour du mois**. Le contrôle retire toutes les variables de position dans le mois (`day_of_month` et `days_to_month_end`) : avec une seule des deux, le modèle retrouve le cycle par l'autre. Ce jeu de données contient un cycle mensuel artificiellement fort (de 0,74 à 1,12 fois la moyenne selon le jour), mais **presque aucune différence entre la semaine et le week-end**, et **aucun lien avec la météo** (corrélation de 0,03). Un vrai café montre l'inverse.
 
 Conséquences :
-- **Le gain réaliste est celui du contrôle sans jour du mois : environ 17 %** (15,5 % → 12,9 % pour le chiffre d'affaires, 22,7 % → 18,8 % pour les quantités).
+- **Le gain réaliste est celui du contrôle sans position dans le mois : environ 18 %** (15,5 % → 12,8 % pour le chiffre d'affaires, 22,7 % → 18,7 % pour les quantités).
 - **La météo n'aide pas ici** (elle dégrade même un peu les résultats) parce que les ventes fictives n'en dépendent pas. Ce n'est pas une conclusion sur la météo en général : à Sousse, la terrasse, les boissons froides et le tourisme en dépendent fortement. À retester sur de vraies données.
 - Un effet « jour du mois » peut exister dans la réalité : en Tunisie, les salaires sont versés en fin de mois. Le modèle saura l'apprendre s'il existe.
 - En production, la météo du jour prévu viendra d'une **prévision météo**, moins exacte que la météo réelle utilisée ici.
@@ -116,7 +117,7 @@ Conséquences :
 ## 6. Prochaines étapes
 
 1. Refaire ce test sur le **French Bakery dataset** (21 mois, réel, avec numéros de tickets) : à télécharger sur Kaggle avec un compte.
-2. Ajouter le **calendrier tunisien** : fêtes nationales, Ramadan, Aïd, vacances scolaires, saison touristique.
+2. ~~Ajouter le calendrier tunisien~~ : fait, voir [CALENDRIER_TUNISIEN.md](CALENDRIER_TUNISIEN.md).
 3. Brancher le modèle sur l'API SmartCaisse (petit service Python appelé par Express) pour remplacer la prévision actuelle du tableau de bord.
 4. Valider avec **2 ou 3 cafés pilotes** à Sousse : seul test qui compte vraiment.
 

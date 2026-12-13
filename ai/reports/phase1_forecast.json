@@ -7,18 +7,18 @@
       "summary": [
         {
           "method": "lightgbm",
-          "wmape_pct": 8.85,
-          "bias_pct": 0.36
+          "wmape_pct": 8.84,
+          "bias_pct": 1.09
         },
         {
           "method": "lightgbm_weather",
-          "wmape_pct": 10.26,
-          "bias_pct": 3.32
+          "wmape_pct": 9.87,
+          "bias_pct": 3.04
         },
         {
           "method": "lightgbm_no_day_of_month",
-          "wmape_pct": 12.86,
-          "bias_pct": 1.22
+          "wmape_pct": 12.78,
+          "bias_pct": 1.11
         },
         {
           "method": "same_weekday_mean",
@@ -51,31 +51,31 @@
           17.81
         ],
         "lightgbm": [
-          10.18,
-          7.57,
-          9.84,
-          9.56,
-          8.37,
-          7.56,
-          8.79
+          9.66,
+          7.41,
+          10.47,
+          9.64,
+          8.36,
+          7.74,
+          8.52
         ],
         "lightgbm_no_day_of_month": [
-          12.75,
-          11.34,
-          16.52,
-          13.16,
-          13.65,
-          11.0,
-          11.57
+          12.66,
+          11.4,
+          16.19,
+          13.29,
+          13.64,
+          11.07,
+          11.19
         ],
         "lightgbm_weather": [
-          10.42,
-          9.39,
-          11.23,
-          12.02,
-          8.51,
-          9.52,
-          10.67
+          9.48,
+          8.85,
+          11.12,
+          10.95,
+          9.24,
+          9.87,
+          9.56
         ]
       }
     },
@@ -84,18 +84,18 @@
       "summary": [
         {
           "method": "lightgbm",
-          "wmape_pct": 15.44,
-          "bias_pct": 1.45
+          "wmape_pct": 15.52,
+          "bias_pct": 1.72
         },
         {
           "method": "lightgbm_weather",
-          "wmape_pct": 16.15,
-          "bias_pct": 2.43
+          "wmape_pct": 16.25,
+          "bias_pct": 2.86
         },
         {
           "method": "lightgbm_no_day_of_month",
-          "wmape_pct": 18.78,
-          "bias_pct": 2.19
+          "wmape_pct": 18.73,
+          "bias_pct": 2.18
         },
         {
           "method": "same_weekday_mean",
@@ -128,31 +128,31 @@
           27.64
         ],
         "lightgbm": [
-          16.53,
-          15.49,
-          15.53,
-          15.47,
-          17.65,
-          12.67,
-          14.88
+          16.61,
+          15.71,
+          15.52,
+          16.05,
+          17.3,
+          12.81,
+          14.77
         ],
         "lightgbm_no_day_of_month": [
-          19.33,
-          19.55,
-          20.3,
-          17.85,
+          19.38,
+          19.53,
+          19.9,
+          18.0,
           21.37,
-          15.92,
-          17.34
+          15.79,
+          17.32
         ],
         "lightgbm_weather": [
-          16.65,
-          16.46,
-          16.67,
-          16.83,
+          16.94,
+          17.02,
+          16.79,
+          16.57,
           18.58,
-          13.21,
-          14.8
+          13.29,
+          14.71
         ]
       }
     }

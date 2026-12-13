@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 from lightgbm import LGBMRegressor
 
-from .calendar import is_holiday
+from .calendar import CALENDAR_FEATURES
 
 HORIZON = 7  # nombre de jours prévus à chaque coupure
 LEVEL_WINDOW = 28  # fenêtre (jours) du niveau moyen
@@ -30,8 +30,8 @@ BASE_FEATURES = [
     "horizon",
     "dow",
     "is_weekend",
-    "holiday",
     "day_of_month",
+    *CALENDAR_FEATURES,  # jours fériés, Ramadan, Aïd, vacances, saison touristique...
     "ratio_7",
     "ratio_14",
     "ratio_same_weekday",
@@ -64,6 +64,7 @@ def build_rows(
     values: np.ndarray,
     cutoff: int,
     weather: pd.DataFrame | None,
+    calendar: pd.DataFrame,
 ) -> pd.DataFrame:
     """Construit les lignes (une par série et par jour J+1..J+7) pour une coupure donnée.
 
@@ -90,8 +91,8 @@ def build_rows(
                     "date": day,
                     "series_code": np.arange(n_series),
                     "horizon": h,
-                    "dow": day.dayofweek,
-                    "is_weekend": int(day.dayofweek >= 5),
+                    "dow": day.day_of_week,
+                    "is_weekend": int(day.day_of_week >= 5),
                     "day_of_month": day.day,
                     "level": level,
                     "ratio_7": mean_7 / safe_level,
@@ -104,14 +105,15 @@ def build_rows(
             )
         )
     frame = pd.concat(rows, ignore_index=True)
-    frame["holiday"] = is_holiday(frame["date"])
+    # Le calendrier est connu à l'avance : on peut l'utiliser pour le jour cible sans fuite.
+    frame = frame.merge(calendar[["date", *CALENDAR_FEATURES]], on="date", how="left")
     if weather is not None:
         frame = frame.merge(weather, on="date", how="left")
     return frame
 
 
-def build_dataset(dates, values, cutoffs, weather) -> pd.DataFrame:
-    return pd.concat([build_rows(dates, values, c, weather) for c in cutoffs], ignore_index=True)
+def build_dataset(dates, values, cutoffs, weather, calendar) -> pd.DataFrame:
+    return pd.concat([build_rows(dates, values, c, weather, calendar) for c in cutoffs], ignore_index=True)
 
 
 def make_model() -> LGBMRegressor:
