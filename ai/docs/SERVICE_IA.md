@@ -106,6 +106,7 @@ C'est le principe du « champion contre challenger », utilisé dans les entrepr
 | --- | --- | --- |
 | `ia` | IA | Le modèle a été plus précis que la règle sur ce café |
 | `regle-validee` | Règle vérifiée | Le service IA a vérifié que la règle est plus précise ici |
+| `historique-court` | Historique court | Moins de 84 jours de ventes : le modèle ne peut pas encore être entraîné et vérifié |
 | `regle` | Règle | Service IA absent ou indisponible |
 
 ### Le tableau de bord

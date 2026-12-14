@@ -226,9 +226,17 @@ const getDashboard = asyncHandler(async (req, res) => {
       tomorrow: forecastTomorrow,
       next7,
       // D'où vient la prévision affichée :
-      // "ia" = modèle retenu par le service IA ; "regle-validee" = le service IA a vérifié que la
-      // règle simple est plus précise pour ce café ; "regle" = service IA non disponible.
-      source: !ai ? 'regle' : ai.method === 'lightgbm' ? 'ia' : 'regle-validee',
+      // "ia" = modèle retenu par le service IA ;
+      // "regle-validee" = le service IA a mesuré que la règle simple est plus précise pour ce café ;
+      // "historique-court" = pas encore assez de jours pour entraîner et vérifier le modèle ;
+      // "regle" = service IA non disponible.
+      source: !ai
+        ? 'regle'
+        : ai.method === 'lightgbm'
+          ? 'ia'
+          : ai.validation
+            ? 'regle-validee'
+            : 'historique-court',
       method: ai ? ai.method : 'same_weekday_mean',
       message: ai ? ai.message : 'Moyenne des 4 mêmes jours de la semaine (service IA non disponible).',
       validation: ai ? ai.validation : null, // erreurs mesurées sur les 4 dernières semaines

@@ -27,7 +27,12 @@ const ALERT_TITLES = {
   marge: 'Marge',
   menu: 'Menu',
 };
-const SOURCE_LABELS = { ia: 'IA', 'regle-validee': 'Règle vérifiée', regle: 'Règle' };
+const SOURCE_LABELS = {
+  ia: 'IA',
+  'regle-validee': 'Règle vérifiée',
+  'historique-court': 'Historique court',
+  regle: 'Règle',
+};
 const shortDay = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short' });
 const round = (n) => Math.round(n).toLocaleString('fr-FR');
 
