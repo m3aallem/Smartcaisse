@@ -391,7 +391,11 @@ const ask = asyncHandler(async (req, res) => {
     return res.status(200).json({
       question,
       intent: null,
-      answer: "L'assistant est indisponible pour le moment (service IA injoignable). Réessayez dans un instant.",
+      // Cas le plus fréquent : sur l'offre gratuite de Render, le service IA se met en veille et
+      // met une vingtaine de secondes à redémarrer. L'appel suivant fonctionne.
+      answer:
+        "Le service IA est en train de démarrer (il se met en veille quand il n'est pas utilisé). " +
+        'Réessayez dans une trentaine de secondes.',
       facts: [],
       followUps: [],
     });

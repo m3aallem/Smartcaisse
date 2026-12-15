@@ -43,6 +43,10 @@ def test_periodes():
     assert ask("ventes de samedi")["entities"]["period"]["start"] == "2026-12-12"
     assert ask("prévision pour samedi")["entities"]["period"]["start"] == "2026-12-19"
     assert ask("ventes du 03/12")["entities"]["period"]["start"] == "2026-12-03"
+    # TODAY est un mercredi. « Pourquoi mercredi était faible » : le mercredi de la semaine dernière,
+    # car la journée en cours n'est pas finie (bug constaté en ligne, un mardi).
+    assert ask("pourquoi mercredi était si faible")["entities"]["period"]["start"] == "2026-12-09"
+    assert ask("ventes de mercredi")["entities"]["period"]["start"] == "2026-12-16"
 
 
 def test_produit_et_serveur_cites():

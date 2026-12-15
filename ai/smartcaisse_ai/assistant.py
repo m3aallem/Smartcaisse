@@ -320,8 +320,14 @@ def _has(text: str, words: list[str]) -> bool:
     return any(re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", text) for w in words)
 
 
-def extract_period(text: str, today: date, future: bool) -> dict | None:
-    """Période citée dans la question. `future` : pour une prévision, « samedi » = samedi PROCHAIN."""
+def extract_period(text: str, today: date, future: bool, strictly_past: bool = False) -> dict | None:
+    """Période citée dans la question.
+
+    `future` : pour une prévision, « samedi » = samedi PROCHAIN.
+    `strictly_past` : pour une question sur un problème passé (« pourquoi mardi était faible »),
+    un jour de la semaine qui tombe aujourd'hui désigne celui de la semaine DERNIÈRE : la journée
+    en cours n'est pas finie, on ne peut pas encore la juger.
+    """
     t = normalize(text)
 
     def day(d: date, label: str) -> dict:
@@ -369,6 +375,8 @@ def extract_period(text: str, today: date, future: bool) -> dict | None:
                 target = today + timedelta(days=offset)
             else:
                 offset = (today.weekday() - weekday) % 7
+                if offset == 0 and strictly_past:
+                    offset = 7
                 target = today - timedelta(days=offset)
             return day(target, words[0])
     return None
@@ -444,7 +452,7 @@ def understand(question: str, today: str, products: list[str] | None = None, ser
     if server and intent in {"sales", "top_products"}:
         intent = "staff"
     reference = date.fromisoformat(today)
-    period = extract_period(question, reference, future=(intent == "forecast"))
+    period = extract_period(question, reference, future=(intent == "forecast"), strictly_past=(intent == "anomalies"))
     if (confidence < MIN_CONFIDENCE and intent != "product") or intent == "out_of_scope":
         intent = "unknown"
     elif intent != "help" and not in_domain(question, bool(product or server or period)):
