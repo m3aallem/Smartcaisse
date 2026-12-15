@@ -1,6 +1,12 @@
 # Phase 3 : détection d'anomalies
 
-**Résultat :** les alertes du tableau de bord ne reposent plus sur des seuils fixes, mais sur des tests statistiques qui comparent ce qui se passe à la normale de chaque café. Sur 40 cafés simulés sans anomalie : **0 fausse alerte**. Sur des anomalies plantées : un serveur qui annule 15 % de ses commandes (contre 3 %) est détecté **20 fois sur 20**, une journée à 30 % des ventes **20 fois sur 20**, et une rupture de stock **20 fois sur 20**. Sur les données de démonstration, les trois anomalies volontaires sont détectées.
+**Résultat :** les alertes du tableau de bord ne reposent plus sur des seuils fixes, mais sur des tests statistiques qui comparent ce qui se passe à la normale de chaque café. Mesures de validation sur des cafés simulés **jamais utilisés pour les réglages** :
+- **200 cafés sans anomalie**, suivis chacun pendant 14 jours : **3 fausses alertes** en tout, soit environ une pour 900 journées-café ;
+- un serveur qui annule 15 % de ses commandes (contre 3 %) est détecté **97 fois sur 100** ;
+- une journée à 30 % des ventes est détectée **100 fois sur 100** ;
+- une rupture de stock est détectée **100 fois sur 100**.
+
+Sur les données de démonstration, les trois anomalies volontaires sont détectées.
 
 Fichiers : [`smartcaisse_ai/anomalies.py`](../smartcaisse_ai/anomalies.py), route `POST /anomalies` du service IA, fonction `fetchAiAnomalies` dans `backend/controllers/statsController.js`.
 
@@ -38,14 +44,28 @@ On compare un serveur au reste de l'équipe sur 14 jours, avec un tableau 2 × 2
 1. La valeur attendue d'un jour est la **médiane des 4 mêmes jours de la semaine** précédents (la médiane n'est pas faussée par un jour exceptionnel).
 2. L'écart est mesuré par **log((réel + 1) / (attendu + 1))**.
 3. Le **score** est cet écart divisé par la dispersion habituelle des écarts du café, mesurée par la **MAD** (écart absolu médian, ×1,4826 pour être comparable à un écart-type), sur les jours antérieurs aux 14 derniers.
-4. On alerte si le score dépasse **3,5** en valeur absolue : en dessous pour une journée effondrée, au-dessus pour une journée exceptionnelle (signalée en information).
+4. On alerte si le score dépasse **3,5** en valeur absolue **et** si l'écart dépasse **35 %** : en dessous pour une journée effondrée, au-dessus pour une journée exceptionnelle (signalée en information).
+
+**Pourquoi un écart minimal de 35 % ? Quatrième erreur corrigée.** Sans écart minimal, le détecteur signalait des journées à +13 % sur des cafés très réguliers : statistiquement réelles, mais sans intérêt pour un gérant. La dispersion habituelle est estimée sur quelques semaines seulement, donc imprécise. Réglage mesuré sur 200 cafés sans anomalie et 100 cafés avec une journée effondrée :
+
+| Score | Écart minimal | Fausses alertes (sur 200) | Journée à 30 % détectée | Café très variable |
+| --- | --- | --- | --- | --- |
+| 3,5 | aucun | 22 | 100 % | 88 % |
+| 3,5 | 25 % | 21 | 100 % | 88 % |
+| **3,5** | **35 %** | **7** | **100 %** | **88 %** |
+| 4,5 | 25 % | 6 | 100 % | 74 % |
+| 5,0 | 25 % | 5 | 100 % | 62 % |
+
+Relever l'écart minimal supprime les fausses alertes sans rien perdre en détection. Relever le seuil du score fait manquer de vraies journées effondrées sur les cafés variables.
 
 **Pourquoi un logarithme ? Deuxième erreur corrigée.** La première version mesurait l'écart en pourcentage. Or une baisse ne peut pas dépasser −100 %, alors qu'une hausse n'a pas de limite. Sur la démo, où les ventes varient de ±26 % d'un jour à l'autre, une journée à −86 % obtenait un score de −3,27, sous le seuil, et même une journée fermée l'aurait à peine franchi. En logarithme, diviser par 2 et multiplier par 2 sont symétriques : la même journée obtient un score d'environ −6. Un test de non-régression vérifie ce cas sur un petit café très variable (8 jours détectés sur 10, 0 fausse alerte).
 
 **Pourquoi la MAD et pas l'écart-type ?** Une seule journée exceptionnelle dans l'historique gonflerait l'écart-type et rendrait le détecteur aveugle. La MAD n'est presque pas affectée par les valeurs extrêmes.
 
 ### Produits en chute (test de Poisson)
-Le rythme de vente habituel d'un produit est calculé sur les 6 semaines précédant les 14 derniers jours, ce qui donne le nombre de ventes attendu sur 14 jours. On le compare au nombre observé.
+Le rythme habituel d'un produit (nombre de **commandes** qui le contiennent) est calculé sur les 6 semaines précédant les 14 derniers jours, ce qui donne le nombre attendu sur 14 jours. On le compare au nombre observé.
+
+**On compte les commandes, pas les unités. Cinquième erreur corrigée**, trouvée sur les données de démonstration en ligne : le chapati était signalé « en chute de 49 % » alors que rien n'avait été planté. Une ligne de commande peut contenir 1, 2 ou 3 unités, et les unités varient alors bien plus que ce que suppose la loi de Poisson. Les simulations n'utilisaient que des lignes d'une unité, donc elles ne voyaient pas le problème. Un test avec des quantités de 1 à 3 a été ajouté : 0 fausse alerte sur 20 cafés, et la vraie rupture reste détectée.
 
 | Condition d'alerte | Valeur |
 | --- | --- |
@@ -99,11 +119,13 @@ Mesures de fiabilité sur données simulées :
 
 | Situation | Résultat |
 | --- | --- |
-| 40 cafés sans anomalie | 0 fausse alerte |
-| Serveur à 15 % (contre 3 %) | Détecté 20 fois sur 20 |
-| Journée à 30 % des ventes | Détectée 20 fois sur 20 |
-| Rupture de stock d'un produit | Détectée 20 fois sur 20 |
-| Petit café très variable : journée effondrée | Détectée 8 fois sur 10, 0 fausse alerte |
+| 200 cafés sans anomalie (14 jours chacun) | 3 fausses alertes : 2 journées, 1 serveur |
+| Serveur à 15 % (contre 3 %) | Détecté 97 fois sur 100 |
+| Journée à 30 % des ventes | Détectée 100 fois sur 100 |
+| Rupture de stock d'un produit (quantités de 1 à 3) | Détectée 100 fois sur 100 |
+| Petit café très variable : journée effondrée | Détectée 90 fois sur 100 |
+
+**Une leçon de méthode.** Une première mesure donnait « 0 fausse alerte sur 40 cafés ». En changeant la façon de simuler (des quantités aléatoires), les 40 cafés simulés ont changé, et 6 fausses alertes sont apparues. 40 cafés, c'était trop peu, et le résultat dépendait du hasard. Les seuils ont ensuite été réglés sur un premier groupe de 200 cafés, puis les chiffres ci-dessus ont été mesurés une seule fois sur **un second groupe de cafés, jamais vu pendant les réglages**. Mesuré sur le groupe de réglage, le résultat aurait été trop optimiste.
 
 Au total, 31 tests Python et 37 vérifications de l'API Express réussis.
 

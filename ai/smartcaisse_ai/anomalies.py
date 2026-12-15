@@ -73,7 +73,7 @@ def cancellation_anomalies(orders: pd.DataFrame, end: pd.Timestamp, min_orders: 
 
 
 # ------------------------------------------------------------------ 2. journées anormales
-def unusual_days(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5) -> list[dict]:
+def unusual_days(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5, min_effect: float = 0.35) -> list[dict]:
     """Journées dont le chiffre d'affaires s'écarte fortement de la normale.
 
     - Valeur attendue d'un jour = médiane des 4 mêmes jours de la semaine précédents.
@@ -85,6 +85,16 @@ def unusual_days(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5) ->
     - Score robuste = écart / dispersion habituelle des écarts du café (MAD : écart absolu médian,
       peu sensible aux valeurs extrêmes, contrairement à l'écart-type).
     Un score de 3,5 ou plus (en valeur absolue) est très inhabituel pour ce café.
+
+    Il faut AUSSI un écart d'au moins 35 % (min_effect). Le score seul signalait des écarts de
+    +13 % sur des cafés très réguliers : statistiquement réels, sans intérêt pour un gérant. La
+    dispersion habituelle est estimée sur quelques semaines seulement, donc imprécise. Réglage
+    mesuré sur 200 cafés simulés sans anomalie, et sur des journées effondrées plantées :
+      seuil 3,5 et écart 25 % : 21 fausses alertes, 100 % des journées détectées (88 % si café variable)
+      seuil 3,5 et écart 35 % :  7 fausses alertes, 100 % des journées détectées (88 % si café variable)
+      seuil 5,0 et écart 25 % :  5 fausses alertes, mais seulement 62 % sur un café variable
+    Relever l'écart minimal supprime les fausses alertes sans perdre de détection ; relever le
+    seuil du score, si. D'où le choix : score 3,5 et écart 35 %.
     """
     daily = daily.sort_index()
     expected = pd.concat([daily.shift(7 * k) for k in range(1, 5)], axis=1).median(axis=1, skipna=False)
@@ -102,13 +112,14 @@ def unusual_days(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5) ->
     for day, gap in recent.items():
         score = (gap - center) / mad
         value = ratio.get(day, np.nan)
-        if abs(score) >= threshold:
+        if abs(score) >= threshold and abs(value) >= min_effect:
             direction = "en dessous" if value < 0 else "au-dessus"
             alerts.append(
                 {
                     "type": "journee",
                     "level": "danger" if score < 0 else "info",
                     "score": round(float(score), 1),
+                    "gap_pct": round(float(value) * 100, 1),
                     "message": (
                         f"{DAY_NAMES[day.day_of_week].capitalize()} {day.day:02d}/{day.month:02d} : "
                         f"{daily[day]:.0f} DT au lieu d'environ {expected[day]:.0f} DT attendus "
@@ -123,8 +134,13 @@ def unusual_days(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5) ->
 def product_drops(lines: pd.DataFrame, end: pd.Timestamp, base_weeks: int = 6, min_expected: float = 10) -> list[dict]:
     """Produits dont les ventes récentes sont très inférieures à leur rythme des semaines précédentes.
 
-    Test de Poisson : avec le rythme habituel, combien de ventes attendait-on sur les 14 derniers
-    jours, et quelle est la probabilité d'en observer aussi peu par hasard ?
+    Test de Poisson : avec le rythme habituel, combien de COMMANDES contenant ce produit
+    attendait-on sur les 14 derniers jours, et quelle est la probabilité d'en observer aussi peu
+    par hasard ?
+
+    On compte les commandes, pas les unités : une ligne peut contenir 1, 2 ou 3 unités, et les
+    unités varient alors bien plus que ce que suppose la loi de Poisson. Compter les unités
+    donnait de fausses alertes (constaté sur les données de démonstration en ligne).
     """
     recent_start = end - pd.Timedelta(days=RECENT_DAYS)
     base_start = recent_start - pd.Timedelta(weeks=base_weeks)
@@ -132,12 +148,12 @@ def product_drops(lines: pd.DataFrame, end: pd.Timestamp, base_weeks: int = 6, m
     recent = lines[lines["date"] > recent_start]
     base_days = (recent_start - base_start).days
 
-    totals = base.groupby("name")["quantity"].sum()
+    totals = base.groupby("name").size()  # nombre de lignes de commande (une par commande et produit)
     tested = int((totals / base_days * RECENT_DAYS >= min_expected).sum())  # nombre de tests réalisés
     alerts = []
-    for product, qty in totals.items():
-        expected = qty / base_days * RECENT_DAYS
-        observed = int(recent.loc[recent["name"] == product, "quantity"].sum())
+    for product, count in totals.items():
+        expected = count / base_days * RECENT_DAYS
+        observed = int((recent["name"] == product).sum())
         if expected < min_expected or observed >= 0.6 * expected:  # seulement les chutes de plus de 40 %
             continue
         p = min(1.0, poisson.cdf(observed, expected) * tested)  # correction de Bonferroni
@@ -148,7 +164,7 @@ def product_drops(lines: pd.DataFrame, end: pd.Timestamp, base_weeks: int = 6, m
                     "level": _level(p),
                     "p_value": float(p),
                     "message": (
-                        f"« {product} » : {observed} vendus en {RECENT_DAYS} jours, contre environ {expected:.0f} "
+                        f"« {product} » : commandé {observed} fois en {RECENT_DAYS} jours, contre environ {expected:.0f} "
                         f"au rythme habituel ({observed / expected - 1:+.0%}). Rupture de stock, qualité, prix ?"
                     ),
                 }

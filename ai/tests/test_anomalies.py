@@ -10,7 +10,7 @@ from smartcaisse_ai.anomalies import detect_anomalies
 END = datetime(2026, 6, 30)
 
 
-def make_orders(days=70, seed=3, cancel_rates=None, collapse_day=None, stockout=None, n_per_day=30):
+def make_orders(days=70, seed=3, cancel_rates=None, collapse_day=None, stockout=None, n_per_day=30, max_qty=1):
     """Commandes simulées. Options pour planter des anomalies :
     cancel_rates : taux d'annulation par serveur ; collapse_day : jour (index) à 30 % des ventes ;
     stockout : produit qui ne se vend plus pendant les 10 derniers jours."""
@@ -34,7 +34,7 @@ def make_orders(days=70, seed=3, cancel_rates=None, collapse_day=None, stockout=
                     "server_name": server,
                     "status": "annulee" if cancelled else "payee",
                     "total": round(rnd.uniform(5, 25), 3),
-                    "lines": [{"name": product, "quantity": 1}],
+                    "lines": [{"name": product, "quantity": rnd.randint(1, max_qty)}],
                 }
             )
     return orders
@@ -105,3 +105,17 @@ def test_journee_effondree_dans_un_cafe_tres_variable():
     )
     assert detected >= 8  # détectée dans au moins 8 cafés sur 10
     assert false_alarms <= 1
+
+
+def test_pas_de_fausse_alerte_produit_avec_des_quantites_variables():
+    # Des lignes de 1 à 3 unités : les unités varient plus que ne le suppose la loi de Poisson.
+    # On compte donc les commandes : aucune fausse alerte « produit en chute » sur 20 cafés normaux.
+    false_alarms = sum(
+        sum(a["type"] == "produit" for a in detect_anomalies(make_orders(seed=s, max_qty=3), end="2026-06-30")["alerts"])
+        for s in range(1, 21)
+    )
+    assert false_alarms == 0
+    assert any(  # la vraie rupture reste détectée
+        a["type"] == "produit"
+        for a in detect_anomalies(make_orders(stockout="Citronnade", max_qty=3), end="2026-06-30")["alerts"]
+    )
