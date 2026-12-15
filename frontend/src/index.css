@@ -1452,3 +1452,172 @@ th {
 .fc-legend-rule {
   border-top: 2px dashed var(--text);
 }
+
+/* =========================================================
+   Analyse du menu et suggestions de la caisse
+   ========================================================= */
+.intro {
+  margin: -0.6rem 0 1.2rem;
+  max-width: 760px;
+}
+.menu-matrix {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.1rem;
+  margin-bottom: 1.1rem;
+}
+.menu-matrix > * {
+  min-width: 0;
+}
+.quad.quad-star {
+  background: var(--accent);
+  color: var(--accent-ink);
+  --muted: rgba(20, 20, 20, 0.62);
+}
+.quad.quad-workhorse {
+  background: var(--accent-2);
+  color: var(--accent-2-ink);
+  --muted: rgba(20, 20, 20, 0.62);
+}
+.quad.quad-dead {
+  outline: 2px solid var(--danger);
+  outline-offset: -2px;
+}
+.quad-star .icon-circle,
+.quad-workhorse .icon-circle {
+  background: var(--hero-bg);
+  color: var(--hero-text);
+}
+.count-inline {
+  font-size: 0.85rem;
+  font-weight: 800;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.12);
+  margin-left: 0.3rem;
+}
+[data-theme='dark'] .quad-puzzle .count-inline,
+[data-theme='dark'] .quad-dead .count-inline {
+  background: rgba(255, 255, 255, 0.12);
+}
+.quad-action {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.quad-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.quad-list li {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.6rem 0;
+  border-top: 1px solid rgba(127, 127, 127, 0.22);
+}
+.quad-figures {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-weight: 700;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+.pair-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pair-list li {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border);
+}
+.lift {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+  min-width: 110px;
+}
+.lift-value {
+  font-weight: 800;
+}
+.lift-bar {
+  width: 110px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--card-2);
+  overflow: hidden;
+}
+.lift-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent-2);
+  border-radius: 999px;
+}
+
+/* Suggestions dans le panier (carte sombre) */
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.7rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.suggestions-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.suggestion {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.3);
+  background: transparent;
+  color: var(--hero-text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  text-align: left;
+}
+.suggestion:hover {
+  border-color: var(--accent);
+}
+.suggestion-price {
+  font-weight: 700;
+}
+@media (max-width: 860px) {
+  .menu-matrix {
+    grid-template-columns: 1fr;
+  }
+}
+.quad-note {
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--danger);
+}
+.quad-star .quad-note,
+.quad-workhorse .quad-note {
+  color: #b42318;
+}
+/* Dans les listes, la description passe toujours à la ligne sous le nom. */
+.quad-list .tile-sub,
+.pair-list .tile-sub {
+  display: block;
+}

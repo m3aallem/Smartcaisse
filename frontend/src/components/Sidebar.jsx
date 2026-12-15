@@ -13,6 +13,7 @@ import {
   Sun,
   Moon,
   Menu,
+  ChartPie,
   X,
 } from 'lucide-react';
 import { logout } from '../features/auth/authSlice';
@@ -24,6 +25,7 @@ const LINKS = [
   { to: '/caisse', label: 'Caisse', icon: ShoppingCart },
   { to: '/commandes', label: 'Commandes', icon: Receipt },
   { to: '/produits', label: 'Produits', icon: UtensilsCrossed, adminOnly: true },
+  { to: '/analyse-menu', label: 'Analyse du menu', icon: ChartPie, adminOnly: true },
   { to: '/personnel', label: 'Personnel', icon: Users, adminOnly: true },
   { to: '/avis', label: 'Avis clients', icon: Star, adminOnly: true },
   { to: '/profil', label: 'Mon profil', icon: UserRound },

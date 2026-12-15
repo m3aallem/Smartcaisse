@@ -2,7 +2,7 @@ const Order = require('../models/Order');
 const Product = require('../models/Product');
 const Review = require('../models/Review');
 const asyncHandler = require('../utils/asyncHandler');
-const { getAiForecast } = require('../services/aiForecast');
+const { getAiForecast } = require('../services/aiService');
 
 // La Tunisie est à UTC+1 toute l'année (pas d'heure d'été).
 const TZ = 'Africa/Tunis';

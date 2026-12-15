@@ -7,7 +7,7 @@ La couche intelligente de SmartCaisse, en Python : des modèles qui transforment
 | 1 | Prévision des ventes à 7 jours | Faite : [explications et résultats](docs/PHASE1_PREVISION.md) |
 | 1b | Calendrier tunisien (fériés, Ramadan, Aïd, vacances, saison) | Fait : [explications](docs/CALENDRIER_TUNISIEN.md) |
 | 1c | Service IA branché sur le tableau de bord | Fait : [explications](docs/SERVICE_IA.md) |
-| 2 | Analyse du menu et des paniers | À faire |
+| 2 | Analyse du menu et des paniers, suggestions à la caisse | Faite : [explications](docs/PHASE2_MENU.md) |
 | 3 | Détection d'anomalies (annulations, pertes) | À faire |
 | 4 | Agent IA (outils + base de connaissances) | À faire |
 
@@ -38,6 +38,7 @@ ai/
 │   ├── calendar.py   # calendrier tunisien : fériés, Ramadan, Aïd, vacances, saison
 │   ├── forecast.py   # méthodes de prévision et variables du modèle
 │   ├── predict.py    # prévision en production, avec choix automatique de la méthode
+│   ├── menu.py       # ingénierie du menu et règles d'association (paniers)
 │   └── evaluate.py   # backtest et mesures d'erreur
 ├── service/          # service web FastAPI appelé par l'API Express
 ├── scripts/          # téléchargement des données, expériences, export du calendrier

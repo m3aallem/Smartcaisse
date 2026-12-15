@@ -10,6 +10,7 @@ import HomeRedirect from './pages/HomeRedirect';
 import PosPage from './pages/PosPage';
 import OrdersPage from './pages/OrdersPage';
 import DashboardPage from './pages/DashboardPage';
+import MenuInsightsPage from './pages/MenuInsightsPage';
 import ProductsPage from './pages/ProductsPage';
 import UsersPage from './pages/UsersPage';
 import ReviewsPage from './pages/ReviewsPage';
@@ -57,6 +58,7 @@ export default function App() {
           <Route element={<ProtectedRoute roles={['admin']} />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/produits" element={<ProductsPage />} />
+            <Route path="/analyse-menu" element={<MenuInsightsPage />} />
             <Route path="/personnel" element={<UsersPage />} />
             <Route path="/avis" element={<ReviewsPage />} />
           </Route>

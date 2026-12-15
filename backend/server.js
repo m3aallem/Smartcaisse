@@ -4,7 +4,7 @@ require('dotenv').config({ quiet: true });
 
 const connectDB = require('./config/db');
 const app = require('./app');
-const { warmUpAiService } = require('./services/aiForecast');
+const { warmUpAiService } = require('./services/aiService');
 
 const PORT = process.env.PORT || 5000;
 

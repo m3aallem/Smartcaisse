@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import api, { getErrorMessage } from '../api/axios';
 import useFetch from '../hooks/useFetch';
+import useSuggestions from '../hooks/useSuggestions';
+import { Lightbulb, Plus } from 'lucide-react';
 import { addItem, decrementItem, removeItem, setTable, clearCart, selectCartTotal } from '../features/cart/cartSlice';
 import Loader from '../components/Loader';
 import Message from '../components/Message';
@@ -16,6 +18,7 @@ export default function PosPage() {
   const { items, tableNumber } = useSelector((state) => state.cart);
   const total = useSelector(selectCartTotal);
   const dispatch = useDispatch();
+  const suggestions = useSuggestions(items);
 
   const visible = (products || []).filter((p) => category === 'Tous' || p.category === category);
 
@@ -90,6 +93,22 @@ export default function PosPage() {
               </li>
             ))}
           </ul>
+        )}
+
+        {/* Suggestions IA : produits souvent pris avec ceux du panier */}
+        {suggestions.length > 0 && (
+          <div className="suggestions">
+            <span className="suggestions-title">
+              <Lightbulb size={15} /> Souvent pris avec
+            </span>
+            {suggestions.map((s) => (
+              <button key={s._id} className="suggestion" onClick={() => dispatch(addItem(s))} title={s.reason}>
+                <Plus size={14} />
+                <span className="grow">{s.name}</span>
+                <span className="suggestion-price">{formatDT(s.price)}</span>
+              </button>
+            ))}
+          </div>
         )}
 
         <div className="cart-total">

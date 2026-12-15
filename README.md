@@ -67,6 +67,7 @@ smartcaisse/
 Le dossier [`ai/`](ai/README.md) contient la couche intelligente, en Python :
 - un modèle LightGBM de prévision des ventes à 7 jours, testé sur 8 semaines ([résultats](ai/docs/PHASE1_PREVISION.md)) ;
 - le calendrier tunisien : fériés, Ramadan, Aïd, vacances, saison touristique ([explications](ai/docs/CALENDRIER_TUNISIEN.md)) ;
+- l'analyse du menu (popularité × marge, produits à perte ou jamais vendus) et des paniers, avec des suggestions « souvent pris avec » à la caisse ([explications](ai/docs/PHASE2_MENU.md)) ;
 - un service web FastAPI appelé par l'API Express : le tableau de bord affiche la prévision des 7 prochains jours, avec choix automatique entre le modèle et la règle simple pour chaque café, et repli sur la règle si le service est indisponible ([explications](ai/docs/SERVICE_IA.md)).
 
 ## Lancer le projet en local

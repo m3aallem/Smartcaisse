@@ -72,6 +72,8 @@ const run = async () => {
   const products = await Product.create(PRODUCTS);
   const sellable = products.filter((p) => p.name !== 'Fondant au chocolat');
   const drinks = sellable.filter((p) => p.category.startsWith('Boissons'));
+  const byName = Object.fromEntries(products.map((p) => [p.name, p]));
+  const platIds = new Set(products.filter((p) => p.category === 'Plats').map((p) => p._id.toString()));
 
   // 120 jours de commandes (assez pour que le modèle IA puisse apprendre), plus nombreuses le week-end.
   const DAYS = 120;
@@ -89,12 +91,19 @@ const run = async () => {
 
       const lines = 1 + Math.floor(random() * 3);
       const items = [];
-      for (let l = 0; l < lines; l++) {
-        const p = random() < 0.6 ? pick(drinks) : pick(sellable);
+      const add = (p) => {
         if (!items.find((it) => it.product.equals(p._id))) {
           items.push({ product: p._id, quantity: 1 + Math.floor(random() * 3), unitPrice: p.price });
         }
-      }
+      };
+      for (let l = 0; l < lines; l++) add(random() < 0.6 ? pick(drinks) : pick(sellable));
+
+      // Habitudes réalistes, que l'analyse des paniers doit retrouver :
+      // un plat est souvent accompagné d'une eau, un dessert d'un café, le lablabi d'un thé.
+      const has = (name) => items.some((it) => it.product.equals(byName[name]._id));
+      if (items.some((it) => platIds.has(it.product.toString())) && random() < 0.55) add(byName['Eau minérale']);
+      if ((has('Crêpe chocolat') || has('Bambalouni')) && random() < 0.45) add(byName['Capucin']);
+      if (has('Lablabi') && random() < 0.4) add(byName['Thé à la menthe']);
       const total = Math.round(items.reduce((s, it) => s + it.quantity * it.unitPrice, 0) * 1000) / 1000;
 
       const server = random() < 0.5 ? sarra : sami;

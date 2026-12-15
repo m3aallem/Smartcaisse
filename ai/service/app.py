@@ -17,6 +17,7 @@ from collections import OrderedDict
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from smartcaisse_ai.menu import menu_insights
 from smartcaisse_ai.predict import forecast_next_days
 
 app = FastAPI(title="SmartCaisse AI", version="1.0.0")
@@ -112,3 +113,42 @@ def forecast(request: ForecastRequest, x_ai_key: str | None = Header(default=Non
     )
     cache_set(key, response.model_dump())
     return response
+
+
+# ------------------------------------------------------------------ analyse du menu et des paniers
+class OrderLine(BaseModel):
+    product_id: str
+    quantity: int = Field(ge=1)
+    unit_price: float = Field(ge=0)
+
+
+class Order(BaseModel):
+    lines: list[OrderLine] = Field(min_length=1)
+
+
+class Product(BaseModel):
+    id: str
+    name: str
+    category: str
+    price: float = Field(ge=0)
+    cost: float = Field(ge=0)
+    available: bool = True
+
+
+class MenuRequest(BaseModel):
+    orders: list[Order] = Field(max_length=50000)
+    products: list[Product] = Field(min_length=1, max_length=2000)
+
+
+@app.post("/menu-insights")
+def menu(request: MenuRequest, x_ai_key: str | None = Header(default=None)) -> dict:
+    """Ingénierie du menu (Kasavana et Smith) et règles d'association sur les paniers."""
+    check_key(x_ai_key)
+    key = "menu:" + cache_key(request)
+    cached = cache_get(key)
+    if cached:
+        return cached
+    data = request.model_dump()
+    result = menu_insights(data["orders"], data["products"])
+    cache_set(key, result)
+    return result
