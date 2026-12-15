@@ -55,9 +55,12 @@ const getAiForecast = (history, { country = 'TN', horizon = 7 } = {}) => {
 const getAiMenuInsights = (orders, products, fingerprint) =>
   callAi('/menu-insights', { orders, products }, `menu|${fingerprint}`);
 
+// Détection d'anomalies (annulations, journées inhabituelles, produits en chute).
+const getAiAnomalies = (orders, end, fingerprint) => callAi('/anomalies', { orders, end }, `anomalies|${fingerprint}`);
+
 // Réveille le service IA au démarrage (sur l'offre gratuite de Render, il se met en veille).
 const warmUpAiService = () => {
   if (baseUrl()) fetch(`${baseUrl()}/health`).catch(() => {});
 };
 
-module.exports = { getAiForecast, getAiMenuInsights, warmUpAiService };
+module.exports = { getAiForecast, getAiMenuInsights, getAiAnomalies, warmUpAiService };

@@ -17,6 +17,7 @@ from collections import OrderedDict
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from smartcaisse_ai.anomalies import detect_anomalies
 from smartcaisse_ai.menu import menu_insights
 from smartcaisse_ai.predict import forecast_next_days
 
@@ -150,5 +151,38 @@ def menu(request: MenuRequest, x_ai_key: str | None = Header(default=None)) -> d
         return cached
     data = request.model_dump()
     result = menu_insights(data["orders"], data["products"])
+    cache_set(key, result)
+    return result
+
+
+# ------------------------------------------------------------------ détection d'anomalies
+class AnomalyLine(BaseModel):
+    name: str
+    quantity: int = Field(ge=1)
+
+
+class AnomalyOrder(BaseModel):
+    created_at: str
+    server_name: str
+    status: str
+    total: float = Field(ge=0)
+    lines: list[AnomalyLine] = []
+
+
+class AnomalyRequest(BaseModel):
+    orders: list[AnomalyOrder] = Field(max_length=100000)
+    end: str | None = None  # dernier jour complet analysé (AAAA-MM-JJ)
+
+
+@app.post("/anomalies")
+def anomalies(request: AnomalyRequest, x_ai_key: str | None = Header(default=None)) -> dict:
+    """Annulations anormales, journées inhabituelles et produits en chute, avec tests statistiques."""
+    check_key(x_ai_key)
+    key = "anomalies:" + cache_key(request)
+    cached = cache_get(key)
+    if cached:
+        return cached
+    data = request.model_dump()
+    result = detect_anomalies(data["orders"], data["end"])
     cache_set(key, result)
     return result

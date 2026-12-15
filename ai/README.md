@@ -8,7 +8,7 @@ La couche intelligente de SmartCaisse, en Python : des modèles qui transforment
 | 1b | Calendrier tunisien (fériés, Ramadan, Aïd, vacances, saison) | Fait : [explications](docs/CALENDRIER_TUNISIEN.md) |
 | 1c | Service IA branché sur le tableau de bord | Fait : [explications](docs/SERVICE_IA.md) |
 | 2 | Analyse du menu et des paniers, suggestions à la caisse | Faite : [explications](docs/PHASE2_MENU.md) |
-| 3 | Détection d'anomalies (annulations, pertes) | À faire |
+| 3 | Détection d'anomalies (annulations, journées, produits en chute) | Faite : [explications](docs/PHASE3_ANOMALIES.md) |
 | 4 | Agent IA (outils + base de connaissances) | À faire |
 
 ## Installation
@@ -39,6 +39,7 @@ ai/
 │   ├── forecast.py   # méthodes de prévision et variables du modèle
 │   ├── predict.py    # prévision en production, avec choix automatique de la méthode
 │   ├── menu.py       # ingénierie du menu et règles d'association (paniers)
+│   ├── anomalies.py  # détection d'anomalies par tests statistiques
 │   └── evaluate.py   # backtest et mesures d'erreur
 ├── service/          # service web FastAPI appelé par l'API Express
 ├── scripts/          # téléchargement des données, expériences, export du calendrier

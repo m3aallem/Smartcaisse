@@ -82,7 +82,9 @@ const run = async () => {
   for (let d = DAYS - 1; d >= 0; d--) {
     const day = new Date(now - d * 24 * 3600 * 1000);
     const weekend = [0, 5, 6].includes(day.getUTCDay()); // vendredi, samedi, dimanche
-    const count = (weekend ? 28 : 18) + Math.floor(random() * 6);
+    let count = (weekend ? 28 : 18) + Math.floor(random() * 6);
+    // Anomalie volontaire n° 1 : il y a 6 jours, une journée très faible (panne, fermeture anticipée...).
+    if (d === 6) count = Math.floor(count * 0.3);
 
     for (let i = 0; i < count; i++) {
       const at = new Date(day);
@@ -96,7 +98,12 @@ const run = async () => {
           items.push({ product: p._id, quantity: 1 + Math.floor(random() * 3), unitPrice: p.price });
         }
       };
-      for (let l = 0; l < lines; l++) add(random() < 0.6 ? pick(drinks) : pick(sellable));
+      // Anomalie volontaire n° 2 : la citronnade ne se vend plus depuis 9 jours (rupture de stock).
+      const choose = () => {
+        const p = random() < 0.6 ? pick(drinks) : pick(sellable);
+        return d < 9 && p.name === 'Citronnade' ? byName['Eau minérale'] : p;
+      };
+      for (let l = 0; l < lines; l++) add(choose());
 
       // Habitudes réalistes, que l'analyse des paniers doit retrouver :
       // un plat est souvent accompagné d'une eau, un dessert d'un café, le lablabi d'un thé.

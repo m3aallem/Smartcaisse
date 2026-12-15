@@ -21,6 +21,8 @@ import ForecastBars from '../components/charts/ForecastBars';
 import { formatDT } from '../utils/format';
 
 const ALERT_TITLES = {
+  journee: 'Journée inhabituelle',
+  produit: 'Produit en chute',
   annulations: 'Annulations',
   avis: 'Avis clients',
   activite: 'Activité',
@@ -224,7 +226,14 @@ export default function DashboardPage() {
               {alerts.map((a, index) => (
                 <li key={index} className={`timeline-item level-${a.level}`}>
                   <span className="timeline-dot" />
-                  <strong>{ALERT_TITLES[a.type] || 'Alerte'}</strong>
+                  <strong>
+                    {ALERT_TITLES[a.type] || 'Alerte'}
+                    {a.source === 'ia' && (
+                      <span className="ai-chip" title="Détecté par le service IA avec un test statistique">
+                        IA
+                      </span>
+                    )}
+                  </strong>
                   <p>{a.message}</p>
                 </li>
               ))}

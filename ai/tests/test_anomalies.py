@@ -1,0 +1,107 @@
+"""Tests de la détection d'anomalies : elle doit trouver ce qui est planté, et rester muette sur le bruit."""
+import random
+from datetime import datetime, timedelta
+
+from fastapi.testclient import TestClient
+
+from service.app import app
+from smartcaisse_ai.anomalies import detect_anomalies
+
+END = datetime(2026, 6, 30)
+
+
+def make_orders(days=70, seed=3, cancel_rates=None, collapse_day=None, stockout=None, n_per_day=30):
+    """Commandes simulées. Options pour planter des anomalies :
+    cancel_rates : taux d'annulation par serveur ; collapse_day : jour (index) à 30 % des ventes ;
+    stockout : produit qui ne se vend plus pendant les 10 derniers jours."""
+    rnd = random.Random(seed)
+    cancel_rates = cancel_rates or {"Sarra": 0.03, "Sami": 0.03}
+    orders = []
+    for d in range(days):
+        day = END - timedelta(days=days - 1 - d)
+        count = n_per_day + (10 if day.weekday() >= 4 else 0) + rnd.randint(-3, 3)
+        if collapse_day is not None and d == collapse_day:
+            count = int(count * 0.3)
+        for _ in range(count):
+            server = rnd.choice(list(cancel_rates))
+            product = rnd.choice(["Capucin", "Thé", "Citronnade", "Ojja"])
+            if stockout and product == stockout and d >= days - 10:
+                product = "Capucin"
+            cancelled = rnd.random() < cancel_rates[server]
+            orders.append(
+                {
+                    "created_at": (day + timedelta(hours=rnd.randint(8, 22))).isoformat(),
+                    "server_name": server,
+                    "status": "annulee" if cancelled else "payee",
+                    "total": round(rnd.uniform(5, 25), 3),
+                    "lines": [{"name": product, "quantity": 1}],
+                }
+            )
+    return orders
+
+
+def types(result):
+    return [a["type"] for a in result["alerts"]]
+
+
+def test_donnees_normales_aucune_alerte():
+    result = detect_anomalies(make_orders(), end=END.strftime("%Y-%m-%d"))
+    assert result["alerts"] == []  # le bruit normal ne doit pas déclencher d'alerte
+
+
+def test_serveur_qui_annule_beaucoup():
+    result = detect_anomalies(make_orders(cancel_rates={"Sarra": 0.03, "Sami": 0.20}), end="2026-06-30")
+    alerts = [a for a in result["alerts"] if a["type"] == "annulations"]
+    assert len(alerts) == 1 and alerts[0]["message"].startswith("Sami")
+    assert alerts[0]["p_value"] < 0.01
+
+
+def test_pas_d_alerte_sur_un_petit_nombre():
+    orders = make_orders()
+    # Un nouveau serveur : 6 commandes, 2 annulées (33 %), trop peu pour conclure.
+    for i in range(6):
+        orders.append(
+            {
+                "created_at": (END - timedelta(days=1, hours=i)).isoformat(),
+                "server_name": "Nouveau",
+                "status": "annulee" if i < 2 else "payee",
+                "total": 10.0,
+                "lines": [{"name": "Capucin", "quantity": 1}],
+            }
+        )
+    assert "annulations" not in types(detect_anomalies(orders, end="2026-06-30"))
+
+
+def test_journee_effondree():
+    result = detect_anomalies(make_orders(collapse_day=62), end="2026-06-30")  # 8 jours avant la fin
+    days = [a for a in result["alerts"] if a["type"] == "journee"]
+    assert len(days) == 1 and days[0]["score"] < -3.5
+
+
+def test_produit_en_rupture():
+    result = detect_anomalies(make_orders(stockout="Citronnade"), end="2026-06-30")
+    drops = [a for a in result["alerts"] if a["type"] == "produit"]
+    assert len(drops) == 1 and "Citronnade" in drops[0]["message"]
+
+
+def test_route_anomalies():
+    client = TestClient(app)
+    body = client.post("/anomalies", json={"orders": make_orders(days=40), "end": "2026-06-30"}).json()
+    assert body["window_days"] == 14
+    assert isinstance(body["alerts"], list)
+
+
+def test_journee_effondree_dans_un_cafe_tres_variable():
+    # Petit café (8 commandes par jour) : les ventes varient beaucoup d'un jour à l'autre.
+    # Avec un écart mesuré en %, une journée effondrée restait sous le seuil (une baisse ne
+    # dépasse jamais -100 %). L'échelle logarithmique corrige ce défaut.
+    detected = sum(
+        any(a["type"] == "journee" for a in detect_anomalies(make_orders(seed=s, n_per_day=8, collapse_day=62), end="2026-06-30")["alerts"])
+        for s in range(1, 11)
+    )
+    false_alarms = sum(
+        sum(a["type"] == "journee" for a in detect_anomalies(make_orders(seed=s, n_per_day=8), end="2026-06-30")["alerts"])
+        for s in range(1, 11)
+    )
+    assert detected >= 8  # détectée dans au moins 8 cafés sur 10
+    assert false_alarms <= 1

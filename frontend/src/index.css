@@ -1621,3 +1621,13 @@ th {
 .pair-list .tile-sub {
   display: block;
 }
+.ai-chip {
+  margin-left: 0.45rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  vertical-align: middle;
+  background: var(--accent);
+  color: var(--accent-ink);
+}

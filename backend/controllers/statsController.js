@@ -2,7 +2,7 @@ const Order = require('../models/Order');
 const Product = require('../models/Product');
 const Review = require('../models/Review');
 const asyncHandler = require('../utils/asyncHandler');
-const { getAiForecast } = require('../services/aiService');
+const { getAiForecast, getAiAnomalies } = require('../services/aiService');
 
 // La Tunisie est à UTC+1 toute l'année (pas d'heure d'été).
 const TZ = 'Africa/Tunis';
@@ -29,6 +29,34 @@ const forecastFor = (targetDayStart, revenueByDay) => {
     .filter((v) => v !== undefined);
   if (values.length === 0) return null;
   return round3(values.reduce((s, v) => s + v, 0) / values.length);
+};
+
+// Heure de Tunis au format ISO sans fuseau (ex : "2026-12-14T20:15:00"), pour que le service IA
+// découpe les journées à minuit heure de Tunis et non à minuit UTC.
+const tunisIso = (date) => new Date(date.getTime() + OFFSET_MS).toISOString().slice(0, 19);
+
+// Détection d'anomalies par le service IA (commandes payées ET annulées).
+// 120 jours : le détecteur de journées inhabituelles a besoin de 4 semaines pour calculer la
+// normale de chaque jour, puis d'au moins 3 semaines d'historique pour connaître les variations
+// habituelles du café, en plus des 14 jours examinés (63 jours minimum).
+const ANOMALY_DAYS = 120;
+const fetchAiAnomalies = async (todayStart) => {
+  const since = new Date(todayStart.getTime() - ANOMALY_DAYS * DAY_MS);
+  const orders = await Order.find({ createdAt: { $gte: since, $lt: todayStart } }, 'createdAt updatedAt status total server items')
+    .populate('server', 'name')
+    .populate('items.product', 'name')
+    .lean();
+  if (orders.length === 0) return null;
+  const payload = orders.map((o) => ({
+    created_at: tunisIso(o.createdAt),
+    server_name: o.server?.name || 'Inconnu',
+    status: o.status,
+    total: o.total,
+    lines: o.items.filter((i) => i.product).map((i) => ({ name: i.product.name, quantity: i.quantity })),
+  }));
+  const end = dayKey(new Date(todayStart.getTime() - DAY_MS)); // hier : dernière journée complète
+  const last = orders.reduce((m, o) => Math.max(m, new Date(o.updatedAt || o.createdAt).getTime()), 0);
+  return getAiAnomalies(payload, end, `${orders.length}|${end}|${last}`);
 };
 
 // @desc   Tableau de bord intelligent du gérant
@@ -160,10 +188,17 @@ const getDashboard = asyncHandler(async (req, res) => {
   const forecastToday = next7[0].value;
   const forecastTomorrow = next7[1].value;
 
-  // --- Alertes automatiques (règles simples, première version de l'"IA") ---
+  // --- Alertes ---
+  // 1. Anomalies détectées par le service IA (tests statistiques). Si le service n'est pas
+  //    disponible, on revient à l'ancienne règle à seuil fixe pour les annulations.
   const alerts = [];
+  const aiAnomalies = await fetchAiAnomalies(todayStart);
+  if (aiAnomalies) {
+    aiAnomalies.alerts.forEach((a) => alerts.push({ level: a.level, type: a.type, message: a.message, source: 'ia' }));
+  }
 
-  serverStats.forEach((s) => {
+  // 2. Règles métier (toujours actives) : avis négatifs, activité du jour, marges, menu.
+  if (!aiAnomalies) serverStats.forEach((s) => {
     const rate = s.cancelled / s.total;
     if (s.total >= 5 && rate >= 0.15) {
       alerts.push({
