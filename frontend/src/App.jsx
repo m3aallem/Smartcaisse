@@ -11,6 +11,7 @@ import PosPage from './pages/PosPage';
 import OrdersPage from './pages/OrdersPage';
 import DashboardPage from './pages/DashboardPage';
 import MenuInsightsPage from './pages/MenuInsightsPage';
+import AssistantPage from './pages/AssistantPage';
 import ProductsPage from './pages/ProductsPage';
 import UsersPage from './pages/UsersPage';
 import ReviewsPage from './pages/ReviewsPage';
@@ -59,6 +60,7 @@ export default function App() {
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/produits" element={<ProductsPage />} />
             <Route path="/analyse-menu" element={<MenuInsightsPage />} />
+            <Route path="/assistant" element={<AssistantPage />} />
             <Route path="/personnel" element={<UsersPage />} />
             <Route path="/avis" element={<ReviewsPage />} />
           </Route>

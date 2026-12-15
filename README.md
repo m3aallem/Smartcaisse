@@ -14,7 +14,7 @@ Projet réalisé en stack **MERN** (MongoDB, Express, React, Node.js), sécuris�
 
 | Rôle | Ce qu'il peut faire |
 | --- | --- |
-| **Admin** (gérant) | Tableau de bord et alertes, gestion du menu (CRUD produits), du personnel (rôles, suppression), des avis clients, de toutes les commandes |
+| **Admin** (gérant) | Tableau de bord et alertes, assistant (questions en langage naturel), analyse du menu, gestion du menu (CRUD produits), du personnel (rôles, suppression), des avis clients, de toutes les commandes |
 | **Serveur** (utilisateur) | Prendre une commande à la caisse, encaisser ou annuler ses commandes, gérer son profil, partager le lien d'avis au client |
 | **Client** (sans compte) | Noter sa commande de 1 à 5 via un lien ou un QR code |
 
@@ -69,6 +69,7 @@ Le dossier [`ai/`](ai/README.md) contient la couche intelligente, en Python :
 - le calendrier tunisien : fériés, Ramadan, Aïd, vacances, saison touristique ([explications](ai/docs/CALENDRIER_TUNISIEN.md)) ;
 - l'analyse du menu (popularité × marge, produits à perte ou jamais vendus) et des paniers, avec des suggestions « souvent pris avec » à la caisse ([explications](ai/docs/PHASE2_MENU.md)) ;
 - la détection d'anomalies par tests statistiques : serveur qui annule trop, journée effondrée, produit qui ne se vend plus ([explications](ai/docs/PHASE3_ANOMALIES.md)) ;
+- un assistant pour le gérant : questions en français, derja ou anglais, réponses calculées sur les vraies données, avec un modèle de compréhension entraîné par nos soins, gratuit ([explications](ai/docs/PHASE4_ASSISTANT.md)) ;
 - un service web FastAPI appelé par l'API Express : le tableau de bord affiche la prévision des 7 prochains jours, avec choix automatique entre le modèle et la règle simple pour chaque café, et repli sur la règle si le service est indisponible ([explications](ai/docs/SERVICE_IA.md)).
 
 ## Lancer le projet en local

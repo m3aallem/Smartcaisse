@@ -18,6 +18,7 @@ from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from smartcaisse_ai.anomalies import detect_anomalies
+from smartcaisse_ai.assistant import understand
 from smartcaisse_ai.menu import menu_insights
 from smartcaisse_ai.predict import forecast_next_days
 
@@ -186,3 +187,21 @@ def anomalies(request: AnomalyRequest, x_ai_key: str | None = Header(default=Non
     result = detect_anomalies(data["orders"], data["end"])
     cache_set(key, result)
     return result
+
+
+# ------------------------------------------------------------------ assistant du gérant
+class UnderstandRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    today: str  # date du jour du café (AAAA-MM-JJ)
+    products: list[str] = Field(default=[], max_length=2000)
+    servers: list[str] = Field(default=[], max_length=500)
+
+
+@app.post("/assistant/understand")
+def assistant_understand(request: UnderstandRequest, x_ai_key: str | None = Header(default=None)) -> dict:
+    """Intention de la question et détails (période, produit, serveur). Aucun chiffre n'est calculé ici."""
+    check_key(x_ai_key)
+    try:
+        return understand(request.question, request.today, request.products, request.servers)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error

@@ -59,9 +59,9 @@ const fetchAiAnomalies = async (todayStart) => {
   return getAiAnomalies(payload, end, `${orders.length}|${end}|${last}`);
 };
 
-// @desc   Tableau de bord intelligent du gérant
-// @route  GET /api/stats/dashboard  (admin)
-const getDashboard = asyncHandler(async (req, res) => {
+// Calcule toutes les données du tableau de bord. Fonction séparée du contrôleur pour être
+// réutilisée par l'assistant du gérant : il répond ainsi avec exactement les mêmes chiffres.
+const computeDashboard = async () => {
   const now = new Date();
   const todayStart = startOfDayTunis(now);
   const since7 = new Date(todayStart.getTime() - 6 * DAY_MS);
@@ -248,7 +248,7 @@ const getDashboard = asyncHandler(async (req, res) => {
     });
   }
 
-  res.status(200).json({
+  return {
     generatedAt: now, // heure du calcul, affichée par le front-end
     today: {
       revenue: todayRevenue,
@@ -283,7 +283,13 @@ const getDashboard = asyncHandler(async (req, res) => {
       ? { average: Math.round(ratingAgg[0].average * 10) / 10, count: ratingAgg[0].count }
       : { average: null, count: 0 },
     alerts,
-  });
+  };
+};
+
+// @desc   Tableau de bord intelligent du gérant
+// @route  GET /api/stats/dashboard  (admin)
+const getDashboard = asyncHandler(async (req, res) => {
+  res.status(200).json(await computeDashboard());
 });
 
-module.exports = { getDashboard };
+module.exports = { getDashboard, computeDashboard, dayKey, DAY_MS };

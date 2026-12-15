@@ -97,4 +97,4 @@ const getSuggestions = asyncHandler(async (req, res) => {
   );
 });
 
-module.exports = { getMenuInsights, getSuggestions };
+module.exports = { getMenuInsights, getSuggestions, fetchInsights };

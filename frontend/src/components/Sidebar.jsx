@@ -14,6 +14,7 @@ import {
   Moon,
   Menu,
   ChartPie,
+  Bot,
   X,
 } from 'lucide-react';
 import { logout } from '../features/auth/authSlice';
@@ -22,6 +23,7 @@ import { toggleTheme } from '../features/ui/uiSlice';
 // Liens du menu. "adminOnly" : affiché seulement pour le rôle admin (affichage conditionnel).
 const LINKS = [
   { to: '/dashboard', label: 'Tableau de bord', icon: LayoutDashboard, adminOnly: true },
+  { to: '/assistant', label: 'Assistant', icon: Bot, adminOnly: true },
   { to: '/caisse', label: 'Caisse', icon: ShoppingCart },
   { to: '/commandes', label: 'Commandes', icon: Receipt },
   { to: '/produits', label: 'Produits', icon: UtensilsCrossed, adminOnly: true },

@@ -1631,3 +1631,144 @@ th {
   background: var(--accent);
   color: var(--accent-ink);
 }
+
+/* =========================================================
+   Assistant
+   ========================================================= */
+.assistant {
+  display: flex;
+  flex-direction: column;
+  max-width: 920px;
+}
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-height: 52vh;
+  max-height: 64vh;
+  overflow-y: auto;
+}
+.chat-empty p {
+  margin-top: 0;
+}
+.bubble {
+  max-width: 85%;
+  padding: 0.85rem 1rem;
+  border-radius: 20px;
+  line-height: 1.5;
+  font-size: 0.95rem;
+}
+.bubble.user {
+  align-self: flex-end;
+  background: var(--hero-bg);
+  color: var(--hero-text);
+  border-bottom-right-radius: 6px;
+}
+.bubble.bot {
+  align-self: flex-start;
+  background: var(--card-2);
+  border-bottom-left-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.bubble.error {
+  outline: 2px solid var(--danger);
+}
+.bubble.typing {
+  color: var(--muted);
+  font-style: italic;
+}
+.rich-text p {
+  margin: 0;
+}
+.rt-bullet {
+  padding-left: 1rem;
+  text-indent: -0.7rem;
+  margin: 0.2rem 0;
+}
+.rt-bullet::before {
+  content: '• ';
+}
+.rt-space {
+  height: 0.5rem;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.fact {
+  display: inline-flex;
+  flex-direction: column;
+  padding: 0.35rem 0.7rem;
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 0.82rem;
+}
+.fact-label {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+.chip:hover {
+  border-color: var(--text);
+}
+.chip-link {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+  font-weight: 700;
+}
+.chip-small {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+}
+.understood {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  padding-top: 0.6rem;
+}
+.chat-input {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.2rem;
+}
+.chat-input input {
+  flex: 1;
+  padding: 0.85rem 1.1rem;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+@media (max-width: 860px) {
+  .bubble {
+    max-width: 100%;
+  }
+  .chat {
+    max-height: none;
+  }
+}
