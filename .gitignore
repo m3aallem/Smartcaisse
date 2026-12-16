@@ -11,3 +11,8 @@ frontend/dist/
 # Divers
 .DS_Store
 *.log
+
+# Données des cafés pilotes : JAMAIS sur GitHub (accord de confidentialité)
+ai/pilot/cafe*/
+ai/reports/cafe_*
+ai/data/pilots/

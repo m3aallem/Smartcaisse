@@ -10,6 +10,8 @@ La couche intelligente de SmartCaisse, en Python : des modèles qui transforment
 | 2 | Analyse du menu et des paniers, suggestions à la caisse | Faite : [explications](docs/PHASE2_MENU.md) |
 | 3 | Détection d'anomalies (annulations, journées, produits en chute) | Faite : [explications](docs/PHASE3_ANOMALIES.md) |
 | 4 | Assistant du gérant (modèle de compréhension maison, gratuit) | Fait : [explications](docs/PHASE4_ASSISTANT.md) |
+| 5 | Données réelles : boulangerie French Bakery (Kaggle) | Prêt, en attente du fichier : [méthode](docs/DONNEES_REELLES.md) |
+| 6 | Pilote dans 2 à 3 cafés à Sousse (import de caisse, mesures, accord de données) | Kit prêt : [protocole](docs/PILOTE_SOUSSE.md) |
 
 ## Installation
 

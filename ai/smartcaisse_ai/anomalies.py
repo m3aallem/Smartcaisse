@@ -20,7 +20,10 @@ import numpy as np
 import pandas as pd
 from scipy.stats import fisher_exact, poisson
 
+from .calendar import calendar_features
+
 RECENT_DAYS = 14  # fenêtre examinée
+LEVEL_DEADBAND = 0.15  # changement de niveau des jours voisins ignoré en dessous de ±15 % (voir unusual_days)
 P_VALUE = 0.01  # probabilité maximale que l'écart soit dû au hasard (1 %)
 
 DAY_NAMES = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
@@ -98,8 +101,22 @@ def unusual_days(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5, mi
     """
     daily = daily.sort_index()
     expected = pd.concat([daily.shift(7 * k) for k in range(1, 5)], axis=1).median(axis=1, skipna=False)
-    log_gap = np.log((daily + 1) / (expected + 1))
-    ratio = daily / expected.where(expected > 0) - 1  # écart en %, pour le message seulement
+    raw_gap = np.log((daily + 1) / (expected + 1)).where(expected > 0)
+    # Correction par les jours VOISINS (3 avant, 3 après, sans dépasser `end`) : quand toute la
+    # semaine monte ou baisse ensemble (début de l'été, Ramadan, vacances), c'est un changement de
+    # rythme, pas une journée anormale. Sans cette correction, le début de l'été d'une vraie
+    # boulangerie donnait 10 alertes « journée » d'affilée. Le changement de rythme lui-même est
+    # signalé une seule fois par rhythm_change().
+    known = raw_gap[raw_gap.index <= end]
+    neighbours = pd.concat([known.shift(k) for k in (-3, -2, -1, 1, 2, 3)], axis=1)
+    level = neighbours.median(axis=1).fillna(0.0)
+    # Seuil doux : sur un petit café, la médiane des voisins est elle-même bruitée. On ne corrige que
+    # la part du niveau au-delà de ±15 % (log 0,15) : un café normal garde son comportement d'avant,
+    # une hausse de saison de +50 % est ramenée à un écart d'environ +16 %, sous le seuil de 35 %.
+    level = np.sign(level) * (level.abs() - LEVEL_DEADBAND).clip(lower=0)
+    log_gap = (known - level).dropna()
+    expected_adj = expected * np.exp(level.reindex(expected.index).fillna(0.0))
+    ratio = daily / expected_adj.where(expected_adj > 0) - 1  # écart en %, pour le message seulement
     history = log_gap[log_gap.index <= end - pd.Timedelta(days=RECENT_DAYS)].dropna()
     if len(history) < 21:  # au moins 3 semaines d'écarts pour connaître la normale
         return []
@@ -122,12 +139,81 @@ def unusual_days(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5, mi
                     "gap_pct": round(float(value) * 100, 1),
                     "message": (
                         f"{DAY_NAMES[day.day_of_week].capitalize()} {day.day:02d}/{day.month:02d} : "
-                        f"{daily[day]:.0f} DT au lieu d'environ {expected[day]:.0f} DT attendus "
+                        f"{daily[day]:.0f} DT au lieu d'environ {expected_adj[day]:.0f} DT attendus "
                         f"({value:+.0%}, très {direction} des variations habituelles du café)."
                     ),
                 }
             )
     return alerts
+
+
+def calendar_context(end: pd.Timestamp, country: str) -> str:
+    """Un événement du calendrier explique-t-il un changement de rythme sur les 7 derniers jours ?"""
+    try:
+        cal = calendar_features(end - pd.Timedelta(days=34), end, country).set_index("date")
+    except ValueError:
+        return ""
+    last7, before = cal.iloc[-7:], cal.iloc[:-7]
+    if last7["is_ramadan"].any() and not before["is_ramadan"].all():
+        return "Ramadan"
+    if before["is_ramadan"].any() and not last7["is_ramadan"].any():
+        return "la fin du Ramadan et l'Aïd"
+    if last7["school_holiday"].mean() != before["school_holiday"].iloc[-21:].mean():
+        return "les vacances scolaires"
+    if last7["tourist_season"].mean() != before["tourist_season"].iloc[-21:].mean():
+        return "le changement de saison touristique"
+    if last7["holiday"].any():
+        return "un jour férié"
+    return ""
+
+
+def rhythm_change(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5, min_effect: float = 0.30,
+                  country: str = "TN") -> list[dict]:
+    """Les 7 derniers jours, pris ensemble, sont-ils très loin du rythme des semaines précédentes ?
+
+    Une seule alerte au plus. Même méthode que pour les journées (échelle log, score robuste MAD),
+    appliquée aux totaux glissants sur 7 jours. Utile au gérant : une semaine entière à -40 %
+    (concurrent, travaux, panne) compte davantage qu'une journée isolée. Peut aussi être un effet
+    de saison connu (été, Ramadan) : le message le dit.
+    """
+    daily = daily.sort_index()
+    expected = pd.concat([daily.shift(7 * k) for k in range(1, 5)], axis=1).median(axis=1, skipna=False)
+    actual7 = daily.rolling(7).sum()
+    expected7 = expected.rolling(7).sum()
+    gap = np.log((actual7 + 1) / (expected7 + 1)).where(expected7 > 0)
+    # Historique : une semaine sur sept seulement, pour que les semaines comparées ne se chevauchent pas.
+    history = gap[gap.index <= end - pd.Timedelta(days=RECENT_DAYS)].dropna().iloc[::-7]
+    if len(history) < 6 or end not in gap.index or np.isnan(gap[end]):
+        return []
+    center = history.median()
+    mad = (history - center).abs().median() * 1.4826
+    if mad == 0:
+        return []
+    score = (gap[end] - center) / mad
+    value = actual7[end] / expected7[end] - 1
+    if abs(score) < threshold or abs(value) < min_effect:
+        return []
+    down = value < 0
+    context = calendar_context(end, country)
+    if context:
+        hint = f"Période concernée par {context} : un effet de calendrier est probable."
+    elif down:
+        hint = "Aucun événement du calendrier ne l'explique : concurrence, travaux, panne, météo ?"
+    else:
+        hint = "Aucun événement du calendrier ne l'explique : nouvelle clientèle ? Pensez au stock et au personnel."
+    return [
+        {
+            "type": "rythme",
+            "level": "warning" if down and not context else "info",
+            "calendar_context": context,
+            "score": round(float(score), 1),
+            "gap_pct": round(float(value) * 100, 1),
+            "message": (
+                f"7 derniers jours : {actual7[end]:.0f} DT au lieu d'environ {expected7[end]:.0f} DT au rythme "
+                f"des semaines précédentes ({value:+.0%}). {hint}"
+            ),
+        }
+    ]
 
 
 # ------------------------------------------------------------------ 3. produits en chute
@@ -149,11 +235,23 @@ def product_drops(lines: pd.DataFrame, end: pd.Timestamp, base_weeks: int = 6, m
     base_days = (recent_start - base_start).days
 
     totals = base.groupby("name").size()  # nombre de lignes de commande (une par commande et produit)
+    recent_totals = recent.groupby("name").size()
     tested = int((totals / base_days * RECENT_DAYS >= min_expected).sum())  # nombre de tests réalisés
     alerts = []
     for product, count in totals.items():
-        expected = count / base_days * RECENT_DAYS
-        observed = int((recent["name"] == product).sum())
+        # Rythme attendu CORRIGÉ de l'activité du café : si tout le café ralentit (Ramadan, fin de saison),
+        # chaque produit baisse sans être en cause. On compare donc au reste de la carte (sans le produit
+        # lui-même, pour qu'une rupture d'un gros produit ne masque pas sa propre chute). Sans cette
+        # correction, un mois de Ramadan à -45 % signalait tous les produits.
+        others_base = len(base) - count
+        others_recent = len(recent) - int(recent_totals.get(product, 0))
+        activity = (others_recent / RECENT_DAYS) / (others_base / base_days) if others_base and others_recent else 1.0
+        # Même seuil doux que pour les journées : sur un petit café, l'activité mesurée est bruitée ;
+        # on ne corrige que la part au-delà de ±15 % (sinon : 11 fausses alertes au lieu de 3 sur 200 petits cafés).
+        log_act = np.log(activity)
+        activity = float(np.exp(np.sign(log_act) * max(abs(log_act) - LEVEL_DEADBAND, 0.0)))
+        expected = count / base_days * RECENT_DAYS * activity
+        observed = int(recent_totals.get(product, 0))
         if expected < min_expected or observed >= 0.6 * expected:  # seulement les chutes de plus de 40 %
             continue
         p = min(1.0, poisson.cdf(observed, expected) * tested)  # correction de Bonferroni
@@ -165,7 +263,7 @@ def product_drops(lines: pd.DataFrame, end: pd.Timestamp, base_weeks: int = 6, m
                     "p_value": float(p),
                     "message": (
                         f"« {product} » : commandé {observed} fois en {RECENT_DAYS} jours, contre environ {expected:.0f} "
-                        f"au rythme habituel ({observed / expected - 1:+.0%}). Rupture de stock, qualité, prix ?"
+                        f"attendues au rythme habituel du café ({observed / expected - 1:+.0%}). Rupture de stock, qualité, prix ?"
                     ),
                 }
             )
@@ -173,7 +271,7 @@ def product_drops(lines: pd.DataFrame, end: pd.Timestamp, base_weeks: int = 6, m
 
 
 # ------------------------------------------------------------------ point d'entrée
-def detect_anomalies(orders: list[dict], end: str | None = None) -> dict:
+def detect_anomalies(orders: list[dict], end: str | None = None, country: str = "TN") -> dict:
     """orders : [{created_at, server_name, status, total, lines: [{name, quantity}]}]
 
     `end` = dernier jour COMPLET analysé (par défaut : la veille de la commande la plus récente).
@@ -200,11 +298,17 @@ def detect_anomalies(orders: list[dict], end: str | None = None) -> dict:
         columns=["date", "name", "quantity"],
     )
 
-    alerts = (
-        cancellation_anomalies(frame, end_ts)
-        + unusual_days(daily, end_day)
-        + product_drops(lines, end_day)
-    )
+    days = unusual_days(daily, end_day)
+    rhythm = rhythm_change(daily, end_day, country=country)
+    if rhythm:
+        # Les journées qui vont dans le même sens que le changement de rythme sont expliquées par lui :
+        # une seule alerte au lieu de plusieurs (constaté sur les données réelles French Bakery).
+        up = rhythm[0]["gap_pct"] > 0
+        explained = [d for d in days if (d["gap_pct"] > 0) == up]
+        days = [d for d in days if (d["gap_pct"] > 0) != up]
+        if explained:
+            rhythm[0]["message"] += f" ({len(explained)} journée(s) inhabituelle(s) dans ce sens incluses.)"
+    alerts = cancellation_anomalies(frame, end_ts) + days + rhythm + product_drops(lines, end_day)
     order = {"danger": 0, "warning": 1, "info": 2}
     alerts.sort(key=lambda a: order[a["level"]])
     return {

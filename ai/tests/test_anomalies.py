@@ -119,3 +119,55 @@ def test_pas_de_fausse_alerte_produit_avec_des_quantites_variables():
         a["type"] == "produit"
         for a in detect_anomalies(make_orders(stockout="Citronnade", max_qty=3), end="2026-06-30")["alerts"]
     )
+
+
+def _season(orders, factor, days_ago, seed=7):
+    """Change de niveau toutes les ventes depuis `days_ago` jours (début de l'été, Ramadan...)."""
+    start = (END - timedelta(days=days_ago - 1)).isoformat()
+    rnd, out = random.Random(seed), []
+    for o in orders:
+        if o["created_at"] >= start:
+            if factor < 1 and rnd.random() > factor:
+                continue
+            if factor > 1 and rnd.random() < factor - 1:
+                out.append(dict(o))
+        out.append(o)
+    return out
+
+
+def test_changement_de_saison_une_seule_alerte():
+    # Constaté sur la vraie boulangerie (French Bakery) : au début de l'été, chaque journée était
+    # signalée une par une. Un changement de niveau de toute la semaine = UNE alerte « rythme ».
+    for factor in (1.5, 0.6):
+        result = detect_anomalies(_season(make_orders(days=120), factor, 10), end="2026-06-30")
+        assert types(result).count("rythme") == 1
+        assert "journee" not in types(result)
+
+
+def test_pas_d_alerte_rythme_sur_des_donnees_normales():
+    assert not any(
+        "rythme" in types(detect_anomalies(make_orders(days=120, seed=s), end="2026-06-30")) for s in range(1, 11)
+    )
+
+
+def test_tout_le_cafe_ralentit_pas_d_alerte_produit():
+    # Ramadan, fin de saison : tout le café baisse de 40 %. Aucun produit n'est en cause.
+    result = detect_anomalies(_season(make_orders(days=120), 0.6, 14), end="2026-06-30")
+    assert "produit" not in types(result)
+    assert types(result).count("rythme") == 1
+
+
+def test_rythme_pendant_le_ramadan_explique_par_le_calendrier():
+    # Ramadan 1447 : du 19 février au 19 mars 2026 en Tunisie.
+    end = datetime(2026, 2, 25)
+    orders = [o for o in make_orders(days=120) if o["created_at"] <= "2026-06-30"]
+    shift = END - end  # on recale les commandes simulées pour finir le 25 février
+    orders = [{**o, "created_at": (datetime.fromisoformat(o["created_at"]) - shift).isoformat()} for o in orders]
+    orders = _season_until(orders, 0.6, start="2026-02-19")
+    rhythm = [a for a in detect_anomalies(orders, end="2026-02-25")["alerts"] if a["type"] == "rythme"]
+    assert len(rhythm) == 1 and rhythm[0]["calendar_context"] == "Ramadan" and rhythm[0]["level"] == "info"
+
+
+def _season_until(orders, factor, start, seed=7):
+    rnd = random.Random(seed)
+    return [o for o in orders if o["created_at"] < start or rnd.random() <= factor]

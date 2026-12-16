@@ -61,6 +61,18 @@ def test_vacances_saison_et_fin_de_mois(tn):
 def test_memes_colonnes_pour_tous_les_pays():
     tn = calendar_features("2023-01-01", "2023-01-31", country="TN")
     us = calendar_features("2023-01-01", "2023-01-31", country="US")
-    assert list(tn.columns) == list(us.columns)
+    fr = calendar_features("2023-01-01", "2023-01-31", country="FR")
+    assert list(tn.columns) == list(us.columns) == list(fr.columns)
     with pytest.raises(ValueError):
-        calendar_features("2023-01-01", "2023-01-31", country="FR")
+        calendar_features("2023-01-01", "2023-01-31", country="XX")
+
+
+def test_calendrier_francais():
+    fr = calendar_features("2021-01-01", "2022-12-31", country="FR").set_index("date")
+    holidays = set(fr.index[fr["holiday"] == 1].strftime("%Y-%m-%d"))
+    # Fêtes mobiles calculées depuis Pâques (4 avril 2021, 17 avril 2022).
+    assert {"2021-04-05", "2021-05-13", "2021-05-24", "2022-04-18", "2022-05-26", "2022-06-06"} <= holidays
+    assert {"2021-07-14", "2022-11-11", "2022-12-25"} <= holidays
+    assert row(fr, "2021-07-13")["holiday_eve"] == 1
+    assert row(fr, "2021-12-24")["school_holiday"] == 1 and row(fr, "2021-03-10")["school_holiday"] == 0
+    assert row(fr, "2022-08-01")["is_ramadan"] == 0

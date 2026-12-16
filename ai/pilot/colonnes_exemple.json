@@ -1,0 +1,10 @@
+{
+  "date": "Date",
+  "time": "Heure",
+  "ticket": "N° ticket",
+  "product": "Désignation",
+  "qty": "Qté",
+  "unit_price": "PU",
+  "server": "Serveur",
+  "status": "Etat"
+}

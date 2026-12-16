@@ -1,8 +1,9 @@
 """Calendrier des événements qui font varier les ventes : jours fériés, Ramadan, Aïd,
 vacances scolaires, saison touristique.
 
-Deux pays sont gérés :
+Trois pays sont gérés :
 - "US" : pour le jeu de données de test (cafés de New York, 2023) ;
+- "FR" : pour le jeu de données réel French Bakery (boulangerie française, 2021-2022) ;
 - "TN" : pour les clients SmartCaisse en Tunisie.
 
 Fêtes religieuses (calendrier lunaire de l'Hégire) :
@@ -17,6 +18,7 @@ Fêtes religieuses (calendrier lunaire de l'Hégire) :
 from datetime import date, timedelta
 
 import pandas as pd
+from dateutil.easter import easter
 from hijridate import Gregorian, Hijri
 
 # ------------------------------------------------------------------------- États-Unis
@@ -183,9 +185,52 @@ def us_calendar(start: str | date, end: str | date) -> pd.DataFrame:
     return table
 
 
+# ------------------------------------------------------------------------- France
+# Vacances scolaires COMMUNES aux trois zones (Toussaint, Noël, été). Les vacances d'hiver et de
+# printemps diffèrent selon la zone et la boulangerie n'est pas localisée : elles ne sont pas mises.
+FR_SCHOOL_HOLIDAYS = [
+    ("2020-12-19", "2021-01-03"),
+    ("2021-07-07", "2021-09-01"),
+    ("2021-10-23", "2021-11-07"),
+    ("2021-12-18", "2022-01-02"),
+    ("2022-07-08", "2022-08-31"),
+    ("2022-10-22", "2022-11-06"),
+]
+FR_FIXED_HOLIDAYS = {(1, 1), (5, 1), (5, 8), (7, 14), (8, 15), (11, 1), (11, 11), (12, 25)}
+
+
+def france_holidays(years) -> set[date]:
+    days = set()
+    for year in years:
+        days |= {date(year, m, d) for m, d in FR_FIXED_HOLIDAYS}
+        e = easter(year)
+        days |= {e + timedelta(days=1), e + timedelta(days=39), e + timedelta(days=50)}  # lundi de Pâques, Ascension, Pentecôte
+    return days
+
+
+def france_calendar(start: str | date, end: str | date) -> pd.DataFrame:
+    """Calendrier français : jours fériés et vacances scolaires communes. Été = saison haute (hypothèse)."""
+    days = pd.date_range(pd.Timestamp(start), pd.Timestamp(end), freq="D")
+    holidays = france_holidays(range(days.min().year, days.max().year + 2))
+    as_date = [d.date() for d in days]
+    table = pd.DataFrame({"date": days})
+    table["holiday_name"] = ""
+    table["holiday"] = [int(d in holidays) for d in as_date]
+    table["holiday_eve"] = [int((d + timedelta(days=1)) in holidays and d not in holidays) for d in as_date]
+    for column in ["is_ramadan", "ramadan_day", "eid_fitr_day", "eid_adha_day"]:
+        table[column] = 0
+    school = set()
+    for first, last in FR_SCHOOL_HOLIDAYS:
+        school |= {d.date() for d in pd.date_range(first, last)}
+    table["school_holiday"] = [int(d in school) for d in as_date]
+    table["tourist_season"] = [int(d.month in (7, 8)) for d in as_date]
+    table["days_to_month_end"] = (days + pd.offsets.MonthEnd(0) - days).days
+    return table
+
+
 def calendar_features(start, end, country: str = "TN") -> pd.DataFrame:
     """Point d'entrée unique : les mêmes colonnes quel que soit le pays."""
-    builders = {"TN": tunisia_calendar, "US": us_calendar}
+    builders = {"TN": tunisia_calendar, "US": us_calendar, "FR": france_calendar}
     if country not in builders:
         raise ValueError(f"Pays non géré : {country}")
     table = builders[country](start, end)

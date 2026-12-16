@@ -129,9 +129,38 @@ Mesures de fiabilité sur données simulées :
 
 Au total, 31 tests Python et 37 vérifications de l'API Express réussis.
 
+## 6 bis. Correction après le test sur données réelles : saisons et Ramadan
+
+En préparant le test sur la boulangerie française (`DONNEES_REELLES.md`), un défaut est apparu : quand **tout** le
+café change de niveau (début de l'été, Ramadan, fin de saison), le détecteur comparait chaque jour aux 4 semaines
+précédentes et signalait **chaque journée et chaque produit**, un par un. Pour un café de Sousse, cela aurait
+voulu dire des dizaines d'alertes à chaque Ramadan et à chaque été.
+
+Trois corrections :
+1. **Journées** : l'écart d'un jour est aussi comparé à ses voisins (3 jours avant, 3 après). Si toute la semaine
+   monte ensemble, c'est un changement de rythme, pas une journée anormale. Seuil doux de ±15 % : en dessous,
+   aucune correction, pour ne pas ajouter de bruit sur les petits cafés.
+2. **Nouvelle alerte « changement de rythme »** (`rhythm_change`) : les 7 derniers jours pris ensemble, une seule
+   alerte. Elle consulte le **calendrier tunisien** : si le Ramadan, l'Aïd, les vacances scolaires ou la saison
+   touristique expliquent l'écart, le message le dit et l'alerte passe au niveau « info ».
+3. **Produits** : un produit n'est « en chute » que s'il baisse **plus que le reste du café** (rythme attendu
+   corrigé de l'activité des autres produits, même seuil doux de ±15 %).
+
+Mesures sur des cafés simulés jamais vus (graines 5000-5199) :
+
+| Situation | Avant | Après |
+| --- | --- | --- |
+| 100 cafés à -40 % depuis 14 jours (type Ramadan) | 864 alertes journée + 203 alertes produit | 9 journée + 3 produit, et 96 alertes « rythme » (une par café détecté) |
+| 100 cafés à +50 % depuis 10 jours (début d'été) | 510 alertes journée | 0 journée, 100 alertes « rythme » |
+| 200 cafés normaux | 2 alertes | 2 alertes (0 « rythme ») |
+| 200 petits cafés variables : alertes produit | 3 | 3 |
+| Journée à 30 % des ventes | 100/100 | 100/100 |
+| Petit café variable : journée effondrée | 88/100 | 86/100 |
+| Rupture de stock / serveur à 20 % d'annulations | 100/100 / 100/100 | 100/100 / 100/100 |
+
 ## 7. Limites
 
-- **Données simulées.** Les taux de détection sont mesurés sur des données construites pour l'occasion. De vrais cafés auront des comportements plus complexes : fêtes, météo, événements. Le calendrier tunisien n'est pas encore utilisé par le détecteur de journées : un jour d'Aïd pourrait être signalé comme inhabituel. C'est la prochaine amélioration.
+- **Données simulées.** Les taux de détection sont mesurés sur des données construites pour l'occasion. De vrais cafés auront des comportements plus complexes : fêtes, météo, événements. Le calendrier tunisien sert désormais à expliquer les changements de rythme (§6 bis), mais une journée isolée d'Aïd peut encore être signalée comme inhabituelle. Le pilote à Sousse (`PILOTE_SOUSSE.md`) mesurera la part de fausses alertes avec de vrais gérants.
 - **Détection, pas explication.** Le système dit « cette journée est anormale », pas « il y a eu une panne ». L'agent IA (phase 4) pourra croiser les informations pour proposer des explications.
 - **Pas de détection de fraude fine** (remises abusives, ouverture du tiroir sans vente) : ces données n'existent pas encore dans SmartCaisse.
 
