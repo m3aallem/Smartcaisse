@@ -158,9 +158,24 @@ Mesures sur des cafés simulés jamais vus (graines 5000-5199) :
 | Petit café variable : journée effondrée | 88/100 | 86/100 |
 | Rupture de stock / serveur à 20 % d'annulations | 100/100 / 100/100 | 100/100 / 100/100 |
 
+## 6 ter. Corrections après lecture des alertes de la vraie boulangerie
+
+Sur 21 mois de ventes réelles, 125 alertes, lues une par une (détail : `DONNEES_REELLES.md`). Corrections :
+- **jours fériés, veilles et jours d'Aïd** : plus signalés comme journées inhabituelles (l'écart y est attendu) ;
+- **jours fermés** (moins de 5 % du CA médian) : exclus du calcul de la normale, qui exige au moins 3 des 4 mêmes
+  jours précédents ouverts ; la variation habituelle n'est mesurée que sur des jours aux 4 semaines complètes.
+  Une fermeture inattendue devient une alerte « fermeture » (niveau info) ; un jour de fermeture habituel
+  (ex. tous les mercredis) n'est pas signalé ;
+- **produits** : une chute déjà en cours la quinzaine précédente n'est pas répétée ; les touches fourre-tout
+  (« Divers », « Autre ») sont ignorées.
+
+Résultat : 125 → 58 alertes sur la boulangerie ; mesures sur cafés simulés inchangées (tableau du §6 bis).
+Nouveaux tests : `test_jour_ferie_pas_signale` (25 juillet, fête de la République), `test_fermeture_puis_reouverture`,
+`test_chute_de_produit_signalee_une_seule_fois`, `test_touche_divers_ignoree`.
+
 ## 7. Limites
 
-- **Données simulées.** Les taux de détection sont mesurés sur des données construites pour l'occasion. De vrais cafés auront des comportements plus complexes : fêtes, météo, événements. Le calendrier tunisien sert désormais à expliquer les changements de rythme (§6 bis), mais une journée isolée d'Aïd peut encore être signalée comme inhabituelle. Le pilote à Sousse (`PILOTE_SOUSSE.md`) mesurera la part de fausses alertes avec de vrais gérants.
+- **Données simulées.** Les taux de détection sont mesurés sur des données construites pour l'occasion. De vrais cafés auront des comportements plus complexes : fêtes, météo, événements. Le calendrier tunisien sert désormais à expliquer les changements de rythme (§6 bis) et à ne pas signaler les jours fériés et d'Aïd (§6 ter). Les produits de saison retirés volontairement restent la principale source de bruit (constaté sur la vraie boulangerie). Le pilote à Sousse (`PILOTE_SOUSSE.md`) mesurera la part de fausses alertes avec de vrais gérants.
 - **Détection, pas explication.** Le système dit « cette journée est anormale », pas « il y a eu une panne ». L'agent IA (phase 4) pourra croiser les informations pour proposer des explications.
 - **Pas de détection de fraude fine** (remises abusives, ouverture du tiroir sans vente) : ces données n'existent pas encore dans SmartCaisse.
 

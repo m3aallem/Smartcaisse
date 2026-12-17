@@ -33,7 +33,7 @@ from .forecast import (
 # vérifié : on renvoie alors la méthode simple (moyenne des 4 mêmes jours), en le disant.
 MIN_DAYS_FOR_MODEL = 84
 VALIDATION_WEEKS = 4  # semaines utilisées pour comparer le modèle et la règle
-MAX_HISTORY_DAYS = 365  # au-delà, on ne garde que la dernière année (vitesse et pertinence)
+MAX_HISTORY_DAYS = 730  # 2 ans : le modèle doit avoir vu la saison précédente (fin d’été, Ramadan). Mesuré sur la vraie boulangerie : 38 % d’erreur avec 1 an, 18,7 % avec 2 ans
 
 
 @dataclass
@@ -47,15 +47,18 @@ class ForecastResult:
     validation: dict | None = None  # erreurs mesurées (WMAPE %) sur les dernières semaines
 
 
-def validate_on_recent_weeks(dates, values, last: int, calendar) -> dict:
+def validate_on_recent_weeks(dates, values, last: int, calendar, rows: pd.DataFrame | None = None) -> dict:
     """Mini-backtest sur les dernières semaines de l'établissement : modèle contre règle.
 
     Même principe qu'en phase 1 : à chaque coupure, le modèle n'apprend qu'avec le passé.
+    `rows` : lignes de toutes les coupures déjà construites (une seule construction, puis on filtre).
     """
+    if rows is None:
+        rows = build_dataset(dates, values, range(MIN_HISTORY, last - HORIZON + 1), None, calendar)
     actual, model, rule = [], [], []
     for cutoff in [last - HORIZON * k for k in range(VALIDATION_WEEKS, 0, -1)]:
-        train = build_dataset(dates, values, range(MIN_HISTORY, cutoff - HORIZON + 1), None, calendar)
-        test = build_rows(dates, values, cutoff, None, calendar)
+        train = rows[rows["cutoff"] <= cutoff - HORIZON].reset_index(drop=True)
+        test = rows[rows["cutoff"] == cutoff].reset_index(drop=True)
         actual.extend(test["y"])
         model.extend(fit_predict_lightgbm(train, test, BASE_FEATURES))
         rule.extend(same_weekday_mean(values, cutoff, t)[0] for t in test["target"])
@@ -113,7 +116,9 @@ def forecast_next_days(history: list[dict], country: str = "TN", horizon: int = 
         )
 
     calendar = calendar_features(dates.min(), dates.max(), country)
-    validation = validate_on_recent_weeks(dates, values, last, calendar)
+    # Lignes d'apprentissage : toutes les coupures passées dont les 7 jours suivants sont connus.
+    train = build_dataset(dates, values, range(MIN_HISTORY, last - HORIZON + 1), None, calendar)
+    validation = validate_on_recent_weeks(dates, values, last, calendar, rows=train)
     scores = f"{validation['wmape_model']} % d'erreur pour le modèle, {validation['wmape_rule']} % pour la règle"
 
     if validation["wmape_model"] >= validation["wmape_rule"]:
@@ -127,8 +132,6 @@ def forecast_next_days(history: list[dict], country: str = "TN", horizon: int = 
             validation=validation,
         )
 
-    # Exemples d'apprentissage : toutes les coupures passées dont les 7 jours suivants sont connus.
-    train = build_dataset(dates, values, range(MIN_HISTORY, last - HORIZON + 1), None, calendar)
     test = build_rows(dates, values, last, None, calendar).iloc[:horizon]
     predicted = fit_predict_lightgbm(train, test, BASE_FEATURES)
 

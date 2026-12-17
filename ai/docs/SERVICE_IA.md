@@ -11,7 +11,7 @@ Navigateur (React, Vercel)
    │  GET /api/stats/dashboard
    ▼
 API Express (Node.js, Render)
-   │  1. agrège les ventes payées par jour sur 180 jours (MongoDB)
+   │  1. agrège les ventes payées par jour sur 730 jours (MongoDB)
    │  2. calcule toujours la règle simple (secours et comparaison)
    │  3. POST /forecast vers le service IA, avec l'historique jusqu'à hier
    │     (délai maximal de 15 s, cache 1 h, clé secrète X-AI-Key)
@@ -69,7 +69,7 @@ API Express  →  tableau de bord : badge « IA », « Règle vérifiée » ou �
 | Moins de 35 jours | Refuse (erreur 400) : pas assez de recul. L'API Express n'appelle pas le service dans ce cas |
 | 35 à 83 jours | Règle simple, avec un message qui l'indique |
 | 84 jours ou plus | Mini-backtest sur 4 semaines, puis la méthode la plus précise |
-| Plus de 365 jours | Seule la dernière année est utilisée (vitesse et pertinence) |
+| Plus de 730 jours | Seules les 2 dernières années sont utilisées : le modèle doit avoir vu la saison précédente (mesuré sur données réelles, voir DONNEES_REELLES.md) |
 
 ### La sélection automatique, et pourquoi elle est indispensable
 En développement, le modèle a été comparé à la règle sur deux jeux de données :
@@ -97,7 +97,7 @@ C'est le principe du « champion contre challenger », utilisé dans les entrepr
 - `warmUpAiService()` est appelée au démarrage de l'API pour réveiller le service IA, qui se met en veille sur l'offre gratuite de Render.
 
 ### `backend/controllers/statsController.js`
-- L'historique couvre maintenant **180 jours** (`HISTORY_DAYS`).
+- L’historique couvre maintenant **730 jours** (`HISTORY_DAYS`) : avec 1 an, le service se trompait de 38 % en fin d’été sur la vraie boulangerie, contre 18,7 % avec 2 ans.
 - **Journées complètes uniquement** : la journée en cours est exclue de l'historique envoyé, sinon le modèle croirait à une chute des ventes à 15h.
 - Les jours sans vente sont envoyés avec la valeur 0, à partir du premier jour de vente.
 - La réponse contient `forecast.next7` (prévision affichée et règle pour chaque jour), `source`, `method`, `message` et `validation`.

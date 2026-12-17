@@ -15,7 +15,7 @@ Ce que les tests sur données simulées et sur la boulangerie française ne peuv
 | Critère | Pourquoi |
 |---|---|
 | Une caisse qui sait **exporter** les ventes (CSV / Excel), avec n° de ticket | On garde leur caisse (« Gardez votre caisse ») ; l'historique sert à entraîner l'IA dès le premier jour |
-| Au moins **4 mois** d'historique, idéalement 12 | Le modèle de prévision a besoin de 84 jours ; 12 mois couvrent un Ramadan et un été |
+| **12 mois** d'historique (4 au strict minimum) | Mesuré sur la vraie boulangerie : la prévision ne gagne nettement que si le modèle a déjà vu la saison précédente (fin d'été : 18,7 % d'erreur contre 35,4 % ; 1re année : gain incertain). 12 mois couvrent un Ramadan et un été |
 | Au moins **60 tickets par jour** | En dessous, les tests statistiques des alertes ont trop peu de données |
 | Un gérant disponible **20 minutes par semaine** | La revue hebdomadaire est la mesure principale |
 | Profils différents : un café de quartier, un café-restaurant, un café de la zone touristique (corniche) | Voir si l'IA aide partout ou seulement dans un type de café |
@@ -59,6 +59,10 @@ Les seuils sont fixés **avant** le pilote, pour ne pas les ajuster après coup 
   l'été (et, en Tunisie, pendant le Ramadan), les alertes signalaient chaque journée et chaque produit un par un.
   Sur 100 cafés simulés à -40 % pendant 2 semaines : **1 067 alertes avant la correction, une douzaine après**,
   plus une seule alerte « changement de rythme » qui cite le Ramadan.
+- **Résultats sur le vrai fichier** (`DONNEES_REELLES.md`) : prévision 18,7 % d'erreur contre 35,4 % pour la règle
+  en fin d'été (gain modeste en période calme) ; 15 suggestions de caisse sur 15 tiennent dans le temps ; alertes
+  ramenées de 125 à 58 en 21 mois (jours fériés, fermetures et répétitions retirés). Le test a aussi révélé que
+  le service en ligne n'utilisait qu'un an d'historique (180 jours envoyés par le backend) : corrigé à 2 ans.
 
 ## 5. Données personnelles et accord avec le café
 
@@ -92,7 +96,7 @@ Clauses de l'accord de pilote (modèle à adapter) :
 |---|---|
 | `pilot/colonnes_exemple.json` | Correspondance entre les colonnes de l'export de **leur** caisse et le format SmartCaisse |
 | `pilot/journal_previsions.csv` | Chaque jour : réel, estimation du gérant, SmartCaisse, règle simple |
-| `pilot/revue_alertes.csv` | Chaque alerte : utile / deja_su / fausse, action prise |
+| `pilot/revue_alertes.csv` | Chaque alerte : utile / deja_su / fausse, action prise ; pour une alerte produit, préciser en commentaire « rupture », « retiré volontairement » ou « autre » |
 | `pilot/revue_suggestions.csv` | Suggestions proposées et acceptées par semaine |
 | `pilot/score_pilot.py` | Bilan chiffré à partir des trois fichiers |
 | `scripts/run_real_data_benchmark.py --till ...` | Rapport sur l'historique du café (prévision, paniers, alertes) |

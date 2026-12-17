@@ -76,7 +76,24 @@ def cancellation_anomalies(orders: pd.DataFrame, end: pd.Timestamp, min_orders: 
 
 
 # ------------------------------------------------------------------ 2. journées anormales
-def unusual_days(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5, min_effect: float = 0.35) -> list[dict]:
+CLOSED_SHARE = 0.05  # journée « fermée » : moins de 5 % du CA médian des jours ouverts
+CATCH_ALL = ("divers", "autre", "autres", "misc")  # touches fourre-tout de la caisse : pas un vrai produit
+
+
+def _expected_days(end: pd.Timestamp, country: str, days: pd.DatetimeIndex) -> set:
+    """Jours fériés, veilles de fête et jours d'Aïd : leurs ventes inhabituelles sont attendues."""
+    if len(days) == 0:
+        return set()
+    try:
+        cal = calendar_features(days.min(), max(days.max(), end) + pd.Timedelta(days=1), country)
+    except ValueError:
+        return set()
+    flag = (cal["holiday"] == 1) | (cal["holiday_eve"] == 1) | (cal["eid_fitr_day"] > 0) | (cal["eid_adha_day"] > 0)
+    return set(cal.loc[flag, "date"])
+
+
+def unusual_days(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5, min_effect: float = 0.35,
+                 country: str = "TN") -> list[dict]:
     """Journées dont le chiffre d'affaires s'écarte fortement de la normale.
 
     - Valeur attendue d'un jour = médiane des 4 mêmes jours de la semaine précédents.
@@ -100,8 +117,17 @@ def unusual_days(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5, mi
     seuil du score, si. D'où le choix : score 3,5 et écart 35 %.
     """
     daily = daily.sort_index()
-    expected = pd.concat([daily.shift(7 * k) for k in range(1, 5)], axis=1).median(axis=1, skipna=False)
-    raw_gap = np.log((daily + 1) / (expected + 1)).where(expected > 0)
+    # Jours fermés (constaté sur la vraie boulangerie : fermeture le mercredi, congés annuels, confinement).
+    # Ils ne servent pas à calculer la normale : sinon, à la réouverture, on « attendait » 1 € et la
+    # journée normale ressortait à +31 776 %. La fermeture elle-même est signalée à part (type « fermeture »).
+    open_median = daily[daily > 0].median()
+    closed = daily < CLOSED_SHARE * open_median if open_median > 0 else daily <= 0
+    base = daily.where(~closed)
+    weeks = pd.concat([base.shift(7 * k) for k in range(1, 5)], axis=1)
+    valid = weeks.notna().sum(axis=1)
+    expected = weeks.median(axis=1).where(valid >= 3)  # au moins 3 des 4 mêmes jours précédents ouverts
+    raw_gap = np.log((daily + 1) / (expected + 1)).where((expected > 0) & ~closed)
+    full_weeks = valid == 4  # la variation habituelle n'est mesurée que sur des jours aux 4 semaines complètes
     # Correction par les jours VOISINS (3 avant, 3 après, sans dépasser `end`) : quand toute la
     # semaine monte ou baisse ensemble (début de l'été, Ramadan, vacances), c'est un changement de
     # rythme, pas une journée anormale. Sans cette correction, le début de l'été d'une vraie
@@ -117,7 +143,7 @@ def unusual_days(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5, mi
     log_gap = (known - level).dropna()
     expected_adj = expected * np.exp(level.reindex(expected.index).fillna(0.0))
     ratio = daily / expected_adj.where(expected_adj > 0) - 1  # écart en %, pour le message seulement
-    history = log_gap[log_gap.index <= end - pd.Timedelta(days=RECENT_DAYS)].dropna()
+    history = log_gap[(log_gap.index <= end - pd.Timedelta(days=RECENT_DAYS)) & full_weeks.reindex(log_gap.index).to_numpy()].dropna()
     if len(history) < 21:  # au moins 3 semaines d'écarts pour connaître la normale
         return []
     center = history.median()
@@ -125,8 +151,27 @@ def unusual_days(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5, mi
     if mad == 0:
         return []
     alerts = []
+    window = (daily.index > end - pd.Timedelta(days=RECENT_DAYS)) & (daily.index <= end)
+    # Jours fériés, veilles et Aïd : un écart y est attendu (Ascension à +131 %, 1er janvier fermé...).
+    # Constaté sur la vraie boulangerie : ces jours représentaient l'essentiel des alertes « journée ».
+    skip = _expected_days(end, country, daily.index[window])
+    for day in daily.index[window & closed.to_numpy()]:
+        if day in skip or not expected.get(day, 0) > 0:
+            continue  # fermeture habituelle (ex. tous les mercredis) ou jour férié : rien à signaler
+        alerts.append(
+            {
+                "type": "fermeture",
+                "level": "info",
+                "message": (
+                    f"{DAY_NAMES[day.day_of_week].capitalize()} {day.day:02d}/{day.month:02d} : aucune vente "
+                    f"(ou presque), au lieu d'environ {expected[day]:.0f} DT. Fermeture prévue, ou panne de caisse ?"
+                ),
+            }
+        )
     recent = log_gap[log_gap.index > end - pd.Timedelta(days=RECENT_DAYS)].dropna()
     for day, gap in recent.items():
+        if day in skip:
+            continue
         score = (gap - center) / mad
         value = ratio.get(day, np.nan)
         if abs(score) >= threshold and abs(value) >= min_effect:
@@ -235,7 +280,15 @@ def product_drops(lines: pd.DataFrame, end: pd.Timestamp, base_weeks: int = 6, m
     base_days = (recent_start - base_start).days
 
     totals = base.groupby("name").size()  # nombre de lignes de commande (une par commande et produit)
+    totals = totals[[not str(n).strip().lower().startswith(CATCH_ALL) for n in totals.index]]
     recent_totals = recent.groupby("name").size()
+    # Les 14 jours juste avant la fenêtre : si le produit avait DÉJÀ chuté, l'alerte a été donnée à ce
+    # moment-là. Constaté sur la vraie boulangerie : la même galette (retirée après l'Épiphanie) était
+    # signalée 3 quinzaines de suite.
+    prior_start = recent_start - pd.Timedelta(days=RECENT_DAYS)
+    early = base[base["date"] <= prior_start].groupby("name").size()
+    prior = base[base["date"] > prior_start].groupby("name").size()
+    early_days = base_days - RECENT_DAYS
     tested = int((totals / base_days * RECENT_DAYS >= min_expected).sum())  # nombre de tests réalisés
     alerts = []
     for product, count in totals.items():
@@ -254,6 +307,9 @@ def product_drops(lines: pd.DataFrame, end: pd.Timestamp, base_weeks: int = 6, m
         observed = int(recent_totals.get(product, 0))
         if expected < min_expected or observed >= 0.6 * expected:  # seulement les chutes de plus de 40 %
             continue
+        early_rate = early.get(product, 0) / early_days * RECENT_DAYS
+        if early_rate >= min_expected and prior.get(product, 0) < 0.6 * early_rate:
+            continue  # chute déjà en cours la quinzaine précédente : déjà signalée
         p = min(1.0, poisson.cdf(observed, expected) * tested)  # correction de Bonferroni
         if p < P_VALUE:
             alerts.append(
@@ -298,14 +354,14 @@ def detect_anomalies(orders: list[dict], end: str | None = None, country: str = 
         columns=["date", "name", "quantity"],
     )
 
-    days = unusual_days(daily, end_day)
+    days = unusual_days(daily, end_day, country=country)
     rhythm = rhythm_change(daily, end_day, country=country)
     if rhythm:
         # Les journées qui vont dans le même sens que le changement de rythme sont expliquées par lui :
         # une seule alerte au lieu de plusieurs (constaté sur les données réelles French Bakery).
         up = rhythm[0]["gap_pct"] > 0
-        explained = [d for d in days if (d["gap_pct"] > 0) == up]
-        days = [d for d in days if (d["gap_pct"] > 0) != up]
+        explained = [d for d in days if d["type"] == "journee" and (d["gap_pct"] > 0) == up]
+        days = [d for d in days if d not in explained]
         if explained:
             rhythm[0]["message"] += f" ({len(explained)} journée(s) inhabituelle(s) dans ce sens incluses.)"
     alerts = cancellation_anomalies(frame, end_ts) + days + rhythm + product_drops(lines, end_day)

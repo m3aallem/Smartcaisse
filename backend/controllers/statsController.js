@@ -18,7 +18,7 @@ const startOfDayTunis = (date) => {
 // Clé "AAAA-MM-JJ" d'une date, en heure de Tunis (même format que $dateToString plus bas).
 const dayKey = (date) => new Date(date.getTime() + OFFSET_MS).toISOString().slice(0, 10);
 const round3 = (n) => Math.round(n * 1000) / 1000;
-const HISTORY_DAYS = 180; // historique envoyé au modèle IA
+const HISTORY_DAYS = 730; // historique envoyé au modèle IA : 2 ans, pour qu’il ait vu la saison précédente (fin d’été, Ramadan)
 const FORECAST_DAYS = 7;
 
 // Prévision simple : moyenne du chiffre d'affaires du même jour de la semaine
@@ -71,7 +71,7 @@ const computeDashboard = async () => {
   // Plusieurs requêtes indépendantes lancées en parallèle avec Promise.all.
   const [daily, topProducts, byHour, serverStats, ratingAgg, negativeReviews, products, cancelledToday] =
     await Promise.all([
-      // 1. Chiffre d'affaires et nombre de commandes payées par jour (180 derniers jours)
+      // 1. Chiffre d'affaires et nombre de commandes payées par jour (HISTORY_DAYS derniers jours)
       Order.aggregate([
         { $match: { status: 'payee', paidAt: { $gte: sinceHistory } } },
         {

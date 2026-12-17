@@ -1,0 +1,932 @@
+{
+ "dataset": "Kaggle « French Bakery Daily Sales » (Matthieu Gimbert), une boulangerie française",
+ "currency": "€",
+ "overview": {
+  "first_day": "2021-01-02",
+  "last_day": "2022-09-30",
+  "days": 637,
+  "closed_days": 37,
+  "closed_weekdays": {
+   "Wednesday": 29,
+   "Monday": 3,
+   "Tuesday": 2,
+   "Thursday": 2,
+   "Saturday": 1
+  },
+  "tickets": 135685,
+  "lines": 232679,
+  "articles": 147,
+  "revenue": 562717.0,
+  "avg_ticket": 4.15,
+  "avg_day": 883.0
+ },
+ "forecast": {
+  "revenue": [
+   {
+    "method": "lightgbm",
+    "wmape_pct": 18.74,
+    "bias_pct": 5.55
+   },
+   {
+    "method": "lightgbm_no_day_of_month",
+    "wmape_pct": 19.73,
+    "bias_pct": 7.25
+   },
+   {
+    "method": "last_week",
+    "wmape_pct": 23.34,
+    "bias_pct": 1.46
+   },
+   {
+    "method": "same_weekday_mean",
+    "wmape_pct": 35.43,
+    "bias_pct": 2.4
+   }
+  ],
+  "top15_quantities": [
+   {
+    "method": "lightgbm",
+    "wmape_pct": 29.5,
+    "bias_pct": 12.16
+   },
+   {
+    "method": "lightgbm_no_day_of_month",
+    "wmape_pct": 30.81,
+    "bias_pct": 13.76
+   },
+   {
+    "method": "last_week",
+    "wmape_pct": 32.18,
+    "bias_pct": 1.34
+   },
+   {
+    "method": "same_weekday_mean",
+    "wmape_pct": 41.64,
+    "bias_pct": 2.51
+   }
+  ],
+  "per_product": [
+   {
+    "article": "TRADITIONAL BAGUETTE",
+    "wmape_rule": 42.1,
+    "wmape_model": 26.2,
+    "units_per_day": 303.3
+   },
+   {
+    "article": "CROISSANT",
+    "wmape_rule": 46.3,
+    "wmape_model": 37.0,
+    "units_per_day": 77.1
+   },
+   {
+    "article": "PAIN AU CHOCOLAT",
+    "wmape_rule": 43.0,
+    "wmape_model": 33.4,
+    "units_per_day": 63.2
+   },
+   {
+    "article": "COUPE",
+    "wmape_rule": 34.6,
+    "wmape_model": 24.2,
+    "units_per_day": 52.2
+   },
+   {
+    "article": "BANETTE",
+    "wmape_rule": 37.3,
+    "wmape_model": 26.0,
+    "units_per_day": 51.1
+   },
+   {
+    "article": "BAGUETTE",
+    "wmape_rule": 33.4,
+    "wmape_model": 25.1,
+    "units_per_day": 45.0
+   },
+   {
+    "article": "CEREAL BAGUETTE",
+    "wmape_rule": 39.4,
+    "wmape_model": 28.8,
+    "units_per_day": 13.8
+   },
+   {
+    "article": "SPECIAL BREAD",
+    "wmape_rule": 32.4,
+    "wmape_model": 27.1,
+    "units_per_day": 11.6
+   },
+   {
+    "article": "BOULE 400G",
+    "wmape_rule": 45.7,
+    "wmape_model": 39.5,
+    "units_per_day": 10.8
+   },
+   {
+    "article": "CAMPAGNE",
+    "wmape_rule": 43.0,
+    "wmape_model": 31.2,
+    "units_per_day": 9.7
+   },
+   {
+    "article": "VIK BREAD",
+    "wmape_rule": 48.5,
+    "wmape_model": 35.3,
+    "units_per_day": 9.6
+   },
+   {
+    "article": "TARTELETTE",
+    "wmape_rule": 51.9,
+    "wmape_model": 49.0,
+    "units_per_day": 9.4
+   },
+   {
+    "article": "FORMULE SANDWICH",
+    "wmape_rule": 45.5,
+    "wmape_model": 44.2,
+    "units_per_day": 9.3
+   },
+   {
+    "article": "COOKIE",
+    "wmape_rule": 60.4,
+    "wmape_model": 51.4,
+    "units_per_day": 9.2
+   },
+   {
+    "article": "ECLAIR",
+    "wmape_rule": 52.6,
+    "wmape_model": 54.6,
+    "units_per_day": 6.5
+   }
+  ],
+  "model_wins_products": 14,
+  "units_off_per_day": {
+   "rule": 283.9,
+   "model": 201.1
+  }
+ },
+ "production_replay": {
+  "weeks": 12,
+  "wmape_smartcaisse": 18.74,
+  "wmape_rule_only": 35.43,
+  "weeks_model_chosen": 12
+ },
+ "baskets": {
+  "split_date": "2022-03-02",
+  "tickets_learning": 84195,
+  "tickets_checking": 51490,
+  "min_orders_pair": 168,
+  "top_pairs_learned": [
+   {
+    "if_name": "PARIS BREST",
+    "then_name": "TARTELETTE",
+    "orders_together": 192,
+    "confidence_pct": 32.7,
+    "lift": 15.51
+   },
+   {
+    "if_name": "ECLAIR",
+    "then_name": "TARTELETTE",
+    "orders_together": 294,
+    "confidence_pct": 22.4,
+    "lift": 10.64
+   },
+   {
+    "if_name": "BOULE 200G",
+    "then_name": "COUPE",
+    "orders_together": 1369,
+    "confidence_pct": 91.0,
+    "lift": 6.26
+   },
+   {
+    "if_name": "PAIN AU CHOCOLAT",
+    "then_name": "CROISSANT",
+    "orders_together": 3163,
+    "confidence_pct": 50.3,
+    "lift": 6.19
+   },
+   {
+    "if_name": "SEIGLE",
+    "then_name": "COUPE",
+    "orders_together": 705,
+    "confidence_pct": 82.7,
+    "lift": 5.69
+   },
+   {
+    "if_name": "CAMPAGNE",
+    "then_name": "COUPE",
+    "orders_together": 1987,
+    "confidence_pct": 80.1,
+    "lift": 5.51
+   },
+   {
+    "if_name": "BOULE 400G",
+    "then_name": "COUPE",
+    "orders_together": 1983,
+    "confidence_pct": 78.2,
+    "lift": 5.38
+   },
+   {
+    "if_name": "BOULE POLKA",
+    "then_name": "COUPE",
+    "orders_together": 254,
+    "confidence_pct": 78.2,
+    "lift": 5.38
+   },
+   {
+    "if_name": "COMPLET",
+    "then_name": "COUPE",
+    "orders_together": 1509,
+    "confidence_pct": 76.5,
+    "lift": 5.27
+   },
+   {
+    "if_name": "PAIN AUX RAISINS",
+    "then_name": "PAIN AU CHOCOLAT",
+    "orders_together": 481,
+    "confidence_pct": 38.5,
+    "lift": 5.15
+   }
+  ],
+  "suggestions_checked": [
+   {
+    "si": "PARIS BREST",
+    "proposer": "TARTELETTE",
+    "confiance_apprise_pct": 32.7,
+    "confiance_verifiee_pct": 35.1,
+    "taux_de_base_pct": 2.0,
+    "lift_verifie": 17.42
+   },
+   {
+    "si": "BOULE 200G",
+    "proposer": "COUPE",
+    "confiance_apprise_pct": 91.0,
+    "confiance_verifiee_pct": 86.1,
+    "taux_de_base_pct": 13.8,
+    "lift_verifie": 6.24
+   },
+   {
+    "si": "CROISSANT",
+    "proposer": "PAIN AU CHOCOLAT",
+    "confiance_apprise_pct": 46.2,
+    "confiance_verifiee_pct": 48.5,
+    "taux_de_base_pct": 8.1,
+    "lift_verifie": 5.96
+   },
+   {
+    "si": "PAIN AU CHOCOLAT",
+    "proposer": "CROISSANT",
+    "confiance_apprise_pct": 50.3,
+    "confiance_verifiee_pct": 52.7,
+    "taux_de_base_pct": 8.8,
+    "lift_verifie": 5.96
+   },
+   {
+    "si": "SEIGLE",
+    "proposer": "COUPE",
+    "confiance_apprise_pct": 82.7,
+    "confiance_verifiee_pct": 77.3,
+    "taux_de_base_pct": 13.8,
+    "lift_verifie": 5.59
+   },
+   {
+    "si": "CAMPAGNE",
+    "proposer": "COUPE",
+    "confiance_apprise_pct": 80.1,
+    "confiance_verifiee_pct": 79.7,
+    "taux_de_base_pct": 13.8,
+    "lift_verifie": 5.77
+   },
+   {
+    "si": "BOULE 400G",
+    "proposer": "COUPE",
+    "confiance_apprise_pct": 78.2,
+    "confiance_verifiee_pct": 81.6,
+    "taux_de_base_pct": 13.8,
+    "lift_verifie": 5.91
+   },
+   {
+    "si": "BOULE POLKA",
+    "proposer": "COUPE",
+    "confiance_apprise_pct": 78.2,
+    "confiance_verifiee_pct": 74.9,
+    "taux_de_base_pct": 13.8,
+    "lift_verifie": 5.42
+   },
+   {
+    "si": "COMPLET",
+    "proposer": "COUPE",
+    "confiance_apprise_pct": 76.5,
+    "confiance_verifiee_pct": 69.3,
+    "taux_de_base_pct": 13.8,
+    "lift_verifie": 5.02
+   },
+   {
+    "si": "PAIN AUX RAISINS",
+    "proposer": "PAIN AU CHOCOLAT",
+    "confiance_apprise_pct": 38.5,
+    "confiance_verifiee_pct": 42.2,
+    "taux_de_base_pct": 8.1,
+    "lift_verifie": 5.19
+   },
+   {
+    "si": "PAIN AUX RAISINS",
+    "proposer": "CROISSANT",
+    "confiance_apprise_pct": 37.3,
+    "confiance_verifiee_pct": 39.9,
+    "taux_de_base_pct": 8.8,
+    "lift_verifie": 4.52
+   },
+   {
+    "si": "VIK BREAD",
+    "proposer": "COUPE",
+    "confiance_apprise_pct": 73.9,
+    "confiance_verifiee_pct": 72.4,
+    "taux_de_base_pct": 13.8,
+    "lift_verifie": 5.25
+   },
+   {
+    "si": "MOISSON",
+    "proposer": "COUPE",
+    "confiance_apprise_pct": 72.3,
+    "confiance_verifiee_pct": 69.6,
+    "taux_de_base_pct": 13.8,
+    "lift_verifie": 5.04
+   },
+   {
+    "si": "SPECIAL BREAD",
+    "proposer": "COUPE",
+    "confiance_apprise_pct": 61.2,
+    "confiance_verifiee_pct": 55.0,
+    "taux_de_base_pct": 13.8,
+    "lift_verifie": 3.98
+   },
+   {
+    "si": "CHAUSSON AUX POMMES",
+    "proposer": "PAIN AU CHOCOLAT",
+    "confiance_apprise_pct": 31.5,
+    "confiance_verifiee_pct": 35.5,
+    "taux_de_base_pct": 8.1,
+    "lift_verifie": 4.36
+   }
+  ],
+  "suggestions_holding": 15
+ },
+ "anomalies": {
+  "fortnights": 42,
+  "alerts_total": 58,
+  "fortnights_without_alert": 15,
+  "by_type": {
+   "produit": 38,
+   "fermeture": 11,
+   "rythme": 5,
+   "journee": 4
+  },
+  "windows": [
+   {
+    "end": "2021-03-05",
+    "alerts": []
+   },
+   {
+    "end": "2021-03-19",
+    "alerts": []
+   },
+   {
+    "end": "2021-04-02",
+    "alerts": []
+   },
+   {
+    "end": "2021-04-16",
+    "alerts": []
+   },
+   {
+    "end": "2021-04-30",
+    "alerts": []
+   },
+   {
+    "end": "2021-05-14",
+    "alerts": []
+   },
+   {
+    "end": "2021-05-28",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 2.0966738484289105e-07,
+      "message": "« CEREAL BAGUETTE » : commandé 86 fois en 14 jours, contre environ 152 attendues au rythme habituel du café (-43%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 1.9352828824465134e-11,
+      "message": "« PAIN CHOCO AMANDES » : commandé 2 fois en 14 jours, contre environ 35 attendues au rythme habituel du café (-94%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 4.801311379890485e-05,
+      "message": "« SANDWICH COMPLET » : commandé 25 fois en 14 jours, contre environ 58 attendues au rythme habituel du café (-57%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "warning",
+      "p_value": 0.008249888113526465,
+      "message": "« CAFE OU EAU » : commandé 20 fois en 14 jours, contre environ 42 attendues au rythme habituel du café (-52%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "warning",
+      "p_value": 0.0014021726299749341,
+      "message": "« MOISSON » : commandé 51 fois en 14 jours, contre environ 86 attendues au rythme habituel du café (-41%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "fermeture",
+      "level": "info",
+      "message": "Lundi 17/05 : aucune vente (ou presque), au lieu d'environ 699 €. Fermeture prévue, ou panne de caisse ?"
+     },
+     {
+      "type": "fermeture",
+      "level": "info",
+      "message": "Mardi 18/05 : aucune vente (ou presque), au lieu d'environ 633 €. Fermeture prévue, ou panne de caisse ?"
+     },
+     {
+      "type": "fermeture",
+      "level": "info",
+      "message": "Mercredi 19/05 : aucune vente (ou presque), au lieu d'environ 705 €. Fermeture prévue, ou panne de caisse ?"
+     },
+     {
+      "type": "fermeture",
+      "level": "info",
+      "message": "Jeudi 20/05 : aucune vente (ou presque), au lieu d'environ 755 €. Fermeture prévue, ou panne de caisse ?"
+     }
+    ]
+   },
+   {
+    "end": "2021-06-11",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 7.206596870051751e-07,
+      "message": "« BAGUETTE GRAINE » : commandé 15 fois en 14 jours, contre environ 49 attendues au rythme habituel du café (-69%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "warning",
+      "p_value": 0.004175969167136512,
+      "message": "« VIK BREAD » : commandé 44 fois en 14 jours, contre environ 75 attendues au rythme habituel du café (-41%). Rupture de stock, qualité, prix ?"
+     }
+    ]
+   },
+   {
+    "end": "2021-06-25",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 1.1039610101950674e-05,
+      "message": "« PAIN CHOCO AMANDES » : commandé 6 fois en 14 jours, contre environ 29 attendues au rythme habituel du café (-80%). Rupture de stock, qualité, prix ?"
+     }
+    ]
+   },
+   {
+    "end": "2021-07-09",
+    "alerts": []
+   },
+   {
+    "end": "2021-07-23",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 9.61714777308642e-10,
+      "message": "« FORMULE SANDWICH » : commandé 107 fois en 14 jours, contre environ 192 attendues au rythme habituel du café (-44%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 6.771739977412196e-06,
+      "message": "« SANDWICH COMPLET » : commandé 47 fois en 14 jours, contre environ 93 attendues au rythme habituel du café (-49%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 0.0004281935447076506,
+      "message": "« TRIANGLES » : commandé 2 fois en 14 jours, contre environ 17 attendues au rythme habituel du café (-88%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "rythme",
+      "level": "info",
+      "calendar_context": "les vacances scolaires",
+      "score": 5.9,
+      "gap_pct": 58.2,
+      "message": "7 derniers jours : 10516 € au lieu d'environ 6649 € au rythme des semaines précédentes (+58%). Période concernée par les vacances scolaires : un effet de calendrier est probable."
+     }
+    ]
+   },
+   {
+    "end": "2021-08-06",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 0.0007399982466791754,
+      "message": "« SANDWICH COMPLET » : commandé 33 fois en 14 jours, contre environ 64 attendues au rythme habituel du café (-49%). Rupture de stock, qualité, prix ?"
+     }
+    ]
+   },
+   {
+    "end": "2021-08-20",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 6.352637839065326e-12,
+      "message": "« NANTAIS » : commandé 0 fois en 14 jours, contre environ 30 attendues au rythme habituel du café (-100%). Rupture de stock, qualité, prix ?"
+     }
+    ]
+   },
+   {
+    "end": "2021-09-03",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 6.388971618424536e-07,
+      "message": "« BAGUETTE GRAINE » : commandé 70 fois en 14 jours, contre environ 129 attendues au rythme habituel du café (-46%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 0.00017114034795822817,
+      "message": "« BRIOCHE » : commandé 51 fois en 14 jours, contre environ 91 attendues au rythme habituel du café (-44%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "rythme",
+      "level": "info",
+      "calendar_context": "les vacances scolaires",
+      "score": -3.7,
+      "gap_pct": -35.1,
+      "message": "7 derniers jours : 7254 € au lieu d'environ 11180 € au rythme des semaines précédentes (-35%). Période concernée par les vacances scolaires : un effet de calendrier est probable."
+     }
+    ]
+   },
+   {
+    "end": "2021-09-17",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 5.709946950603947e-07,
+      "message": "« VIENNOISE » : commandé 5 fois en 14 jours, contre environ 31 attendues au rythme habituel du café (-84%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 4.2303065132629884e-08,
+      "message": "« VIK BREAD » : commandé 48 fois en 14 jours, contre environ 104 attendues au rythme habituel du café (-54%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "warning",
+      "p_value": 0.009307160176423947,
+      "message": "« GRAND FAR BRETON » : commandé 37 fois en 14 jours, contre environ 64 attendues au rythme habituel du café (-43%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "rythme",
+      "level": "info",
+      "calendar_context": "les vacances scolaires",
+      "score": -4.0,
+      "gap_pct": -37.6,
+      "message": "7 derniers jours : 5474 € au lieu d'environ 8775 € au rythme des semaines précédentes (-38%). Période concernée par les vacances scolaires : un effet de calendrier est probable."
+     }
+    ]
+   },
+   {
+    "end": "2021-10-01",
+    "alerts": [
+     {
+      "type": "journee",
+      "level": "danger",
+      "score": -10.2,
+      "gap_pct": -84.5,
+      "message": "Mercredi 22/09 : 116 € au lieu d'environ 750 € attendus (-85%, très en dessous des variations habituelles du café)."
+     }
+    ]
+   },
+   {
+    "end": "2021-10-15",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 2.3755974946743527e-07,
+      "message": "« CEREAL BAGUETTE » : commandé 63 fois en 14 jours, contre environ 121 attendues au rythme habituel du café (-48%). Rupture de stock, qualité, prix ?"
+     }
+    ]
+   },
+   {
+    "end": "2021-10-29",
+    "alerts": []
+   },
+   {
+    "end": "2021-11-12",
+    "alerts": []
+   },
+   {
+    "end": "2021-11-26",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "warning",
+      "p_value": 0.0021599236575029074,
+      "message": "« GRAND FAR BRETON » : commandé 2 fois en 14 jours, contre environ 15 attendues au rythme habituel du café (-87%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "fermeture",
+      "level": "info",
+      "message": "Mercredi 17/11 : aucune vente (ou presque), au lieu d'environ 686 €. Fermeture prévue, ou panne de caisse ?"
+     },
+     {
+      "type": "fermeture",
+      "level": "info",
+      "message": "Mercredi 24/11 : aucune vente (ou presque), au lieu d'environ 790 €. Fermeture prévue, ou panne de caisse ?"
+     }
+    ]
+   },
+   {
+    "end": "2021-12-10",
+    "alerts": [
+     {
+      "type": "fermeture",
+      "level": "info",
+      "message": "Lundi 06/12 : aucune vente (ou presque), au lieu d'environ 454 €. Fermeture prévue, ou panne de caisse ?"
+     },
+     {
+      "type": "fermeture",
+      "level": "info",
+      "message": "Mardi 07/12 : aucune vente (ou presque), au lieu d'environ 493 €. Fermeture prévue, ou panne de caisse ?"
+     }
+    ]
+   },
+   {
+    "end": "2021-12-24",
+    "alerts": [
+     {
+      "type": "rythme",
+      "level": "info",
+      "calendar_context": "les vacances scolaires",
+      "score": 5.0,
+      "gap_pct": 88.2,
+      "message": "7 derniers jours : 5931 € au lieu d'environ 3151 € au rythme des semaines précédentes (+88%). Période concernée par les vacances scolaires : un effet de calendrier est probable."
+     }
+    ]
+   },
+   {
+    "end": "2022-01-07",
+    "alerts": [
+     {
+      "type": "journee",
+      "level": "danger",
+      "score": -7.2,
+      "gap_pct": -80.6,
+      "message": "Mardi 04/01 : 128 € au lieu d'environ 658 € attendus (-81%, très en dessous des variations habituelles du café)."
+     },
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 0.00017641936805231427,
+      "message": "« TARTELETTE » : commandé 20 fois en 14 jours, contre environ 48 attendues au rythme habituel du café (-58%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "warning",
+      "p_value": 0.0031566809228367873,
+      "message": "« FORMULE SANDWICH » : commandé 37 fois en 14 jours, contre environ 66 attendues au rythme habituel du café (-44%). Rupture de stock, qualité, prix ?"
+     }
+    ]
+   },
+   {
+    "end": "2022-01-21",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 9.316144387785058e-05,
+      "message": "« CHAUSSON AUX POMMES » : commandé 4 fois en 14 jours, contre environ 22 attendues au rythme habituel du café (-82%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 0.0001757353411743216,
+      "message": "« VIK BREAD » : commandé 29 fois en 14 jours, contre environ 61 attendues au rythme habituel du café (-52%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "warning",
+      "p_value": 0.003996401565794636,
+      "message": "« CAMPAGNE » : commandé 28 fois en 14 jours, contre environ 54 attendues au rythme habituel du café (-48%). Rupture de stock, qualité, prix ?"
+     }
+    ]
+   },
+   {
+    "end": "2022-02-04",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "warning",
+      "p_value": 0.007957562271748852,
+      "message": "« GAL FRANGIPANE 4P » : commandé 14 fois en 14 jours, contre environ 33 attendues au rythme habituel du café (-57%). Rupture de stock, qualité, prix ?"
+     }
+    ]
+   },
+   {
+    "end": "2022-02-18",
+    "alerts": []
+   },
+   {
+    "end": "2022-03-04",
+    "alerts": []
+   },
+   {
+    "end": "2022-03-18",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 2.1799290350012657e-11,
+      "message": "« BOTTEREAU » : commandé 0 fois en 14 jours, contre environ 28 attendues au rythme habituel du café (-100%). Rupture de stock, qualité, prix ?"
+     }
+    ]
+   },
+   {
+    "end": "2022-04-01",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 3.2369759818385225e-06,
+      "message": "« TRAITEUR » : commandé 26 fois en 14 jours, contre environ 64 attendues au rythme habituel du café (-59%). Rupture de stock, qualité, prix ?"
+     }
+    ]
+   },
+   {
+    "end": "2022-04-15",
+    "alerts": []
+   },
+   {
+    "end": "2022-04-29",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "warning",
+      "p_value": 0.0057941360378219574,
+      "message": "« PLAT 7.60E » : commandé 1 fois en 14 jours, contre environ 11 attendues au rythme habituel du café (-91%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "journee",
+      "level": "info",
+      "score": 3.5,
+      "gap_pct": 101.5,
+      "message": "Samedi 16/04 : 1630 € au lieu d'environ 809 € attendus (+101%, très au-dessus des variations habituelles du café)."
+     }
+    ]
+   },
+   {
+    "end": "2022-05-13",
+    "alerts": [
+     {
+      "type": "fermeture",
+      "level": "info",
+      "message": "Mercredi 04/05 : aucune vente (ou presque), au lieu d'environ 676 €. Fermeture prévue, ou panne de caisse ?"
+     }
+    ]
+   },
+   {
+    "end": "2022-05-27",
+    "alerts": [
+     {
+      "type": "journee",
+      "level": "info",
+      "score": 4.0,
+      "gap_pct": 138.8,
+      "message": "Vendredi 27/05 : 1977 € au lieu d'environ 828 € attendus (+139%, très au-dessus des variations habituelles du café)."
+     }
+    ]
+   },
+   {
+    "end": "2022-06-10",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 2.666853679223936e-05,
+      "message": "« TRAITEUR » : commandé 11 fois en 14 jours, contre environ 37 attendues au rythme habituel du café (-70%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "warning",
+      "p_value": 0.005475969822860469,
+      "message": "« PAILLE » : commandé 4 fois en 14 jours, contre environ 18 attendues au rythme habituel du café (-77%). Rupture de stock, qualité, prix ?"
+     }
+    ]
+   },
+   {
+    "end": "2022-06-24",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 0.00031949904237306675,
+      "message": "« ROYAL » : commandé 0 fois en 14 jours, contre environ 12 attendues au rythme habituel du café (-100%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 3.0044292300979466e-06,
+      "message": "« SACHET VIENNOISERIE » : commandé 0 fois en 14 jours, contre environ 17 attendues au rythme habituel du café (-100%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "warning",
+      "p_value": 0.0076750229846108365,
+      "message": "« MILLES FEUILLES » : commandé 1 fois en 14 jours, contre environ 11 attendues au rythme habituel du café (-91%). Rupture de stock, qualité, prix ?"
+     }
+    ]
+   },
+   {
+    "end": "2022-07-08",
+    "alerts": []
+   },
+   {
+    "end": "2022-07-22",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 0.00043358827768529907,
+      "message": "« SANDWICH COMPLET » : commandé 46 fois en 14 jours, contre environ 83 attendues au rythme habituel du café (-44%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 0.0004645165488808184,
+      "message": "« TRAITEUR » : commandé 3 fois en 14 jours, contre environ 19 attendues au rythme habituel du café (-84%). Rupture de stock, qualité, prix ?"
+     }
+    ]
+   },
+   {
+    "end": "2022-08-05",
+    "alerts": []
+   },
+   {
+    "end": "2022-08-19",
+    "alerts": []
+   },
+   {
+    "end": "2022-09-02",
+    "alerts": [
+     {
+      "type": "fermeture",
+      "level": "info",
+      "message": "Jeudi 01/09 : aucune vente (ou presque), au lieu d'environ 1758 €. Fermeture prévue, ou panne de caisse ?"
+     },
+     {
+      "type": "rythme",
+      "level": "info",
+      "calendar_context": "les vacances scolaires",
+      "score": -6.1,
+      "gap_pct": -49.9,
+      "message": "7 derniers jours : 6608 € au lieu d'environ 13199 € au rythme des semaines précédentes (-50%). Période concernée par les vacances scolaires : un effet de calendrier est probable."
+     }
+    ]
+   },
+   {
+    "end": "2022-09-16",
+    "alerts": [
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 3.766166364795238e-08,
+      "message": "« BAGUETTE GRAINE » : commandé 8 fois en 14 jours, contre environ 40 attendues au rythme habituel du café (-80%). Rupture de stock, qualité, prix ?"
+     },
+     {
+      "type": "produit",
+      "level": "danger",
+      "p_value": 0.00026694135322817634,
+      "message": "« GD KOUIGN AMANN » : commandé 11 fois en 14 jours, contre environ 34 attendues au rythme habituel du café (-68%). Rupture de stock, qualité, prix ?"
+     }
+    ]
+   },
+   {
+    "end": "2022-09-30",
+    "alerts": [
+     {
+      "type": "fermeture",
+      "level": "info",
+      "message": "Lundi 19/09 : aucune vente (ou presque), au lieu d'environ 922 €. Fermeture prévue, ou panne de caisse ?"
+     }
+    ]
+   }
+  ]
+ }
+}

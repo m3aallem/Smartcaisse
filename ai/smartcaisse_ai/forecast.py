@@ -59,17 +59,11 @@ def last_week(values: np.ndarray, cutoff: int, target: int) -> np.ndarray:
 
 
 # ---------------------------------------------------------------- variables du modèle
-def build_rows(
-    dates: pd.DatetimeIndex,
-    values: np.ndarray,
-    cutoff: int,
-    weather: pd.DataFrame | None,
-    calendar: pd.DataFrame,
-) -> pd.DataFrame:
-    """Construit les lignes (une par série et par jour J+1..J+7) pour une coupure donnée.
+def _row_arrays(dates: pd.DatetimeIndex, values: np.ndarray, cutoff: int) -> dict[str, np.ndarray]:
+    """Variables des lignes d'une coupure (une par série et par jour J+1..J+7), en tableaux numpy.
 
-    Toutes les variables ne dépendent que des jours <= cutoff : aucune fuite du futur,
-    sauf la météo du jour cible, qui en production viendra des prévisions météo.
+    Toutes les variables ne dépendent que des jours <= cutoff : aucune fuite du futur.
+    (Construire un petit DataFrame pandas par coupure prenait 97 % du temps de calcul.)
     """
     n_series = values.shape[1]
     level = values[cutoff - LEVEL_WINDOW + 1 : cutoff + 1].mean(axis=0)
@@ -77,34 +71,40 @@ def build_rows(
     mean_7 = values[cutoff - 6 : cutoff + 1].mean(axis=0)
     mean_14 = values[cutoff - 13 : cutoff + 1].mean(axis=0)
 
-    rows = []
+    cols: dict[str, list] = {k: [] for k in (
+        "cutoff", "target", "date", "series_code", "horizon", "dow", "is_weekend", "day_of_month", "level",
+        "ratio_7", "ratio_14", "ratio_same_weekday", "ratio_last_week", "y", "y_ratio")}
     for h in range(1, HORIZON + 1):
         target = cutoff + h
         if target >= len(values):
             break
         day = dates[target]
-        rows.append(
-            pd.DataFrame(
-                {
-                    "cutoff": cutoff,
-                    "target": target,
-                    "date": day,
-                    "series_code": np.arange(n_series),
-                    "horizon": h,
-                    "dow": day.day_of_week,
-                    "is_weekend": int(day.day_of_week >= 5),
-                    "day_of_month": day.day,
-                    "level": level,
-                    "ratio_7": mean_7 / safe_level,
-                    "ratio_14": mean_14 / safe_level,
-                    "ratio_same_weekday": same_weekday_mean(values, cutoff, target) / safe_level,
-                    "ratio_last_week": last_week(values, cutoff, target) / safe_level,
-                    "y": values[target],
-                    "y_ratio": values[target] / safe_level,
-                }
-            )
-        )
-    frame = pd.concat(rows, ignore_index=True)
+        ones = np.ones(n_series, dtype=int)
+        cols["cutoff"].append(ones * cutoff)
+        cols["target"].append(ones * target)
+        cols["date"].append(np.full(n_series, day.to_datetime64()))
+        cols["series_code"].append(np.arange(n_series))
+        cols["horizon"].append(ones * h)
+        cols["dow"].append(ones * day.day_of_week)
+        cols["is_weekend"].append(ones * int(day.day_of_week >= 5))
+        cols["day_of_month"].append(ones * day.day)
+        cols["level"].append(level)
+        cols["ratio_7"].append(mean_7 / safe_level)
+        cols["ratio_14"].append(mean_14 / safe_level)
+        cols["ratio_same_weekday"].append(same_weekday_mean(values, cutoff, target) / safe_level)
+        cols["ratio_last_week"].append(last_week(values, cutoff, target) / safe_level)
+        cols["y"].append(values[target])
+        cols["y_ratio"].append(values[target] / safe_level)
+    return cols
+
+
+def build_dataset(dates, values, cutoffs, weather, calendar) -> pd.DataFrame:
+    """Lignes de toutes les coupures, assemblées en un seul DataFrame (même contenu et même ordre
+    qu'une concaténation de build_rows, en bien plus rapide)."""
+    parts = [_row_arrays(dates, values, c) for c in cutoffs]
+    keys = list(parts[0]) if parts else []
+    frame = pd.DataFrame({k: np.concatenate([a for p in parts for a in p[k]]) for k in keys})
+    frame["date"] = pd.to_datetime(frame["date"])
     # Le calendrier est connu à l'avance : on peut l'utiliser pour le jour cible sans fuite.
     frame = frame.merge(calendar[["date", *CALENDAR_FEATURES]], on="date", how="left")
     if weather is not None:
@@ -112,8 +112,15 @@ def build_rows(
     return frame
 
 
-def build_dataset(dates, values, cutoffs, weather, calendar) -> pd.DataFrame:
-    return pd.concat([build_rows(dates, values, c, weather, calendar) for c in cutoffs], ignore_index=True)
+def build_rows(
+    dates: pd.DatetimeIndex,
+    values: np.ndarray,
+    cutoff: int,
+    weather: pd.DataFrame | None,
+    calendar: pd.DataFrame,
+) -> pd.DataFrame:
+    """Lignes d'une seule coupure (J+1..J+7). La météo du jour cible viendra en production des prévisions."""
+    return build_dataset(dates, values, [cutoff], weather, calendar)
 
 
 def make_model() -> LGBMRegressor:

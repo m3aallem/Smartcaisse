@@ -96,7 +96,8 @@ def test_journee_effondree_dans_un_cafe_tres_variable():
     # Avec un écart mesuré en %, une journée effondrée restait sous le seuil (une baisse ne
     # dépasse jamais -100 %). L'échelle logarithmique corrige ce défaut.
     detected = sum(
-        any(a["type"] == "journee" for a in detect_anomalies(make_orders(seed=s, n_per_day=8, collapse_day=62), end="2026-06-30")["alerts"])
+        # « fermeture » compte aussi : une journée tombée à presque rien est signalée comme telle.
+        any(a["type"] in ("journee", "fermeture") for a in detect_anomalies(make_orders(seed=s, n_per_day=8, collapse_day=62), end="2026-06-30")["alerts"])
         for s in range(1, 11)
     )
     false_alarms = sum(
@@ -171,3 +172,43 @@ def test_rythme_pendant_le_ramadan_explique_par_le_calendrier():
 def _season_until(orders, factor, start, seed=7):
     rnd = random.Random(seed)
     return [o for o in orders if o["created_at"] < start or rnd.random() <= factor]
+
+
+def _move_to(orders, new_end):
+    shift = END - new_end
+    return [{**o, "created_at": (datetime.fromisoformat(o["created_at"]) - shift).isoformat()} for o in orders]
+
+
+def test_jour_ferie_pas_signale():
+    # Constaté sur la vraie boulangerie : l'Ascension, le 14 juillet, le 1er janvier faisaient l'essentiel
+    # des alertes « journée ». Ici : ventes à 30 % le 25 juillet 2026 (fête de la République, férié en Tunisie).
+    orders = _move_to(make_orders(days=120, collapse_day=113), datetime(2026, 7, 31))
+    result = detect_anomalies(orders, end="2026-07-31")
+    assert not any(a["type"] in ("journee", "fermeture") for a in result["alerts"])
+
+
+def test_fermeture_puis_reouverture():
+    # Une semaine de congés : chaque jour fermé est signalé une fois comme « fermeture », et la
+    # réouverture n'est PAS une journée « +31 776 % » (constaté sur la vraie boulangerie).
+    closed = {(END - timedelta(days=k)).date() for k in range(8, 13)}
+    orders = [o for o in make_orders(days=120) if datetime.fromisoformat(o["created_at"]).date() not in closed]
+    result = detect_anomalies(orders, end="2026-06-30")
+    assert types(result).count("fermeture") == 5
+    assert "journee" not in types(result)
+
+
+def test_chute_de_produit_signalee_une_seule_fois():
+    # Produit retiré de la carte il y a 3 semaines : la chute a été signalée la quinzaine précédente.
+    orders = make_orders(days=120)
+    cut = (END - timedelta(days=20)).isoformat()
+    for o in orders:
+        if o["created_at"] >= cut and o["lines"][0]["name"] == "Citronnade":
+            o["lines"] = [{"name": "Capucin", "quantity": 1}]
+    assert "produit" not in types(detect_anomalies(orders, end="2026-06-30"))
+
+
+def test_touche_divers_ignoree():
+    orders = make_orders(days=120, stockout="Citronnade")
+    for o in orders:
+        o["lines"] = [{**line, "name": "DIVERS BOISSONS" if line["name"] == "Citronnade" else line["name"]} for line in o["lines"]]
+    assert "produit" not in types(detect_anomalies(orders, end="2026-06-30"))
