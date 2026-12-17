@@ -114,7 +114,9 @@ C'est le principe du « champion contre challenger », utilisé dans les entrepr
 - **Nouvelle carte « Prévision des 7 prochains jours »** : une barre par jour (aujourd'hui en couleur d'accent), le total prévu sur la semaine et, quand l'IA est utilisée, un trait en pointillé pour l'ancienne règle, pour voir l'écart.
 
 ### Données de démonstration
-`seed.js` crée désormais **120 jours** de ventes au lieu de 28 : le modèle a besoin d'au moins 84 jours pour apprendre et être vérifié.
+`seed.js` crée désormais **2 ans** de ventes (environ 20 000 commandes) : le modèle a besoin d'au moins 84 jours pour apprendre, et d'une saison complète pour bien prévoir la suivante. Le café de démonstration suit le calendrier tunisien du service IA : saison touristique (+40 % l'été), Ramadan (-40 %, clients surtout le soir), fermeture le 1er jour de l'Aïd, jours fériés et veilles plus animés, vacances scolaires (+15 %), croissance de 8 % par an. Anomalies plantées : journée à 30 % il y a 6 jours, **fermeture imprévue il y a 3 jours** (alerte « Fermeture »), rupture de citronnade depuis 9 jours, Sami à 20 % d'annulations.
+
+Mesuré en local sur ces données : avec 180 jours d'historique (ancien backend), la règle est retenue (modèle 27,5 %, règle 26,5 %) ; avec 2 ans, le modèle est retenu (25,2 % contre 26,5 %), calcul en 1 seconde. La fermeture était affichée par l'ancienne version comme « journée à -100 % » (danger) ; elle est maintenant une alerte « Fermeture » (info). La veille du 17 décembre (+40 %) n'est signalée par aucune des deux versions : un écart de fête réaliste pour un café reste sous les seuils.
 
 ## 4. Tests réalisés
 
@@ -147,7 +149,7 @@ Temps de calcul mesurés sur l'ordinateur de développement : 0,9 s pour 4 mois 
    - `AI_SERVICE_URL` = l'adresse du service IA, par exemple `https://smartcaisse-ai.onrender.com` ;
    - `AI_SERVICE_KEY` = la même clé ;
    - optionnel : `AI_TIMEOUT_MS`.
-5. Relancer `npm run seed` pour avoir 120 jours d'historique, sinon le modèle n'a pas assez de données et la règle est utilisée.
+5. Relancer `npm run seed` pour avoir 2 ans d'historique (1 à 3 minutes sur Atlas), sinon le modèle n'a pas assez de données et la règle est utilisée.
 
 La version de Python est fixée par le fichier `ai/.python-version` (3.13).
 

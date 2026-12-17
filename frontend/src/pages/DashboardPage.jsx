@@ -23,6 +23,7 @@ import { formatDT } from '../utils/format';
 const ALERT_TITLES = {
   journee: 'Journée inhabituelle',
   rythme: 'Changement de rythme',
+  fermeture: 'Fermeture',
   produit: 'Produit en chute',
   annulations: 'Annulations',
   avis: 'Avis clients',
