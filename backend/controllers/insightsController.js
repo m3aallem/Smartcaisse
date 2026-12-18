@@ -90,6 +90,7 @@ const getSuggestions = asyncHandler(async (req, res) => {
           price: product.price,
           confidencePct: s.confidence_pct,
           lift: s.lift,
+          becauseName: names[s.because] || null,
           reason: `${Math.round(s.confidence_pct)} % des clients qui prennent « ${names[s.because] || 'ce produit'} » le prennent aussi`,
         };
       })

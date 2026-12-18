@@ -4,12 +4,14 @@ import api, { getErrorMessage } from '../api/axios';
 import Loader from '../components/Loader';
 import Message from '../components/Message';
 import { POSITIONS } from '../utils/format';
+import { useT } from '../i18n';
 
 export default function ProfilePage() {
   const user = useSelector((state) => state.auth.user);
   const [form, setForm] = useState({ phone: '', position: 'Serveur', bio: '', hireDate: '' });
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState(null);
+  const t = useT();
 
   // Chargement du profil au montage du composant (tableau de dépendances vide).
   useEffect(() => {
@@ -36,17 +38,17 @@ export default function ProfilePage() {
     e.preventDefault();
     try {
       await api.put('/profiles/me', { ...form, hireDate: form.hireDate || undefined });
-      setFeedback({ variant: 'success', text: 'Profil enregistré' });
+      setFeedback({ variant: 'success', text: t('Profil enregistré') });
     } catch (err) {
       setFeedback({ variant: 'error', text: getErrorMessage(err) });
     }
   };
 
-  if (loading) return <Loader />;
+  if (loading) return <Loader text={t('Chargement...')} />;
 
   return (
     <div className="narrow">
-      <h1>Mon profil</h1>
+      <h1>{t('Mon profil')}</h1>
       <p className="muted">
         {user.name} · {user.email}
       </p>
@@ -55,26 +57,30 @@ export default function ProfilePage() {
           {feedback?.text}
         </Message>
         <label>
-          Téléphone
+          {t('Téléphone')}
           <input name="phone" value={form.phone} onChange={handleChange} placeholder="+216 ..." />
         </label>
         <label>
-          Poste
+          {t('Poste')}
           <select name="position" value={form.position} onChange={handleChange}>
             {POSITIONS.map((p) => (
-              <option key={p}>{p}</option>
+              <option key={p} value={p}>
+                {t(p)}
+              </option>
             ))}
           </select>
         </label>
         <label>
-          Date d'embauche
+          {t("Date d'embauche")}
           <input name="hireDate" type="date" value={form.hireDate} onChange={handleChange} />
         </label>
         <label>
-          Bio
+          {t('Bio')}
           <textarea name="bio" rows={3} maxLength={300} value={form.bio} onChange={handleChange} />
         </label>
-        <button className="btn" type="submit">Enregistrer</button>
+        <button className="btn" type="submit">
+          {t('Enregistrer')}
+        </button>
       </form>
     </div>
   );

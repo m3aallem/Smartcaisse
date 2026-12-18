@@ -7,12 +7,16 @@
     <title>SmartCaisse</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <script>
       // Applique le thème avant l'affichage de React, pour éviter un flash de la mauvaise couleur.
       try {
         var t = localStorage.getItem('smartcaisse_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         document.documentElement.dataset.theme = t;
+        if (localStorage.getItem('smartcaisse_lang') === 'ar') {
+          document.documentElement.lang = 'ar-TN';
+          document.documentElement.dir = 'rtl';
+        }
       } catch (e) {}
     </script>
   </head>

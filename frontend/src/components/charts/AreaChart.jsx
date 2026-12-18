@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { useT } from '../../i18n';
 
 // Courbe avec zone hachurée sous la ligne. Le dernier point est mis en évidence.
 // Le SVG s'étire pour remplir la carte (preserveAspectRatio="none") ; le point final est
@@ -6,9 +7,10 @@ import { useId } from 'react';
 // data : [{ label, value }]
 export default function AreaChart({ data, format = (v) => v, height = 130 }) {
   const id = useId(); // identifiant unique pour le motif SVG (plusieurs graphiques possibles)
+  const t = useT();
   const width = 320;
   const pad = 10;
-  if (!data || data.length < 2) return <p className="muted">Pas encore de données.</p>;
+  if (!data || data.length < 2) return <p className="muted">{t('Pas encore de données.')}</p>;
 
   const max = Math.max(...data.map((d) => d.value), 1);
   const x = (i) => pad + (i * (width - 2 * pad)) / (data.length - 1);
@@ -24,7 +26,7 @@ export default function AreaChart({ data, format = (v) => v, height = 130 }) {
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="none"
         role="img"
-        aria-label="Évolution du chiffre d'affaires"
+        aria-label={t("Évolution du chiffre d'affaires")}
       >
         <defs>
           <pattern id={`stripes-${id}`} width="6" height="6" patternUnits="userSpaceOnUse">

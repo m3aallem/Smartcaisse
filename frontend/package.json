@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --test src/**/*.test.js"
+    "test": "node --test src/**/*.test.js",
+    "i18n:check": "node scripts/i18n-check.mjs"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.16.0",

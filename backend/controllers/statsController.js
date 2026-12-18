@@ -202,7 +202,7 @@ const computeDashboard = async () => {
   const alerts = [];
   const aiAnomalies = await fetchAiAnomalies(todayStart);
   if (aiAnomalies) {
-    aiAnomalies.alerts.forEach((a) => alerts.push({ level: a.level, type: a.type, message: a.message, source: 'ia' }));
+    aiAnomalies.alerts.forEach((a) => alerts.push({ level: a.level, type: a.type, message: a.message, params: a.params, source: 'ia' }));
   }
 
   // 2. Règles métier (toujours actives) : avis négatifs, activité du jour, marges, menu.
@@ -212,6 +212,7 @@ const computeDashboard = async () => {
       alerts.push({
         level: 'danger',
         type: 'annulations',
+        params: { server: s.name, cancelled: s.cancelled, orders: s.total, days: 7, rate: round3(rate) },
         message: `Taux d'annulation élevé pour ${s.name} : ${Math.round(rate * 100)} % (${s.cancelled} sur ${s.total}) sur 7 jours.`,
       });
     }
@@ -221,6 +222,7 @@ const computeDashboard = async () => {
     alerts.push({
       level: 'warning',
       type: 'avis',
+      params: { count: negativeReviews },
       message: `${negativeReviews} avis négatif(s) (note ≤ 2/5) cette semaine. Consultez-les rapidement.`,
     });
   }
@@ -230,6 +232,7 @@ const computeDashboard = async () => {
     alerts.push({
       level: 'warning',
       type: 'activite',
+      params: { actual: todayRevenue, expected: forecastToday },
       message: `Activité faible : ${todayRevenue} DT encaissés contre ${forecastToday} DT prévus aujourd'hui.`,
     });
   }
@@ -240,6 +243,7 @@ const computeDashboard = async () => {
       alerts.push({
         level: 'danger',
         type: 'marge',
+        params: { product: p.name, price: p.price, cost: p.cost },
         message: `Marge nulle ou négative sur « ${p.name} » : prix ${p.price} DT, coût ${p.cost} DT.`,
       })
     );
@@ -255,6 +259,7 @@ const computeDashboard = async () => {
     alerts.push({
       level: 'info',
       type: 'menu',
+      params: { products: neverSold.slice(0, 8).map((p) => p.name), more: Math.max(0, neverSold.length - 8) },
       message: `Aucune vente sur 30 jours : ${shown}${more}. À retirer ou à mettre en avant ?`,
     });
   }
@@ -286,6 +291,7 @@ const computeDashboard = async () => {
             ? 'regle-validee'
             : 'historique-court',
       method: ai ? ai.method : 'same_weekday_mean',
+      historyDays: ai ? ai.history_days : history.length,
       message: ai ? ai.message : 'Moyenne des 4 mêmes jours de la semaine (service IA non disponible).',
       validation: ai ? ai.validation : null, // erreurs mesurées sur les 4 dernières semaines
     },

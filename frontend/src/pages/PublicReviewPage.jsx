@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import api, { getErrorMessage } from '../api/axios';
 import Message from '../components/Message';
+import LangSwitch from '../components/LangSwitch';
+import { useT } from '../i18n';
 
 // Page publique (sans connexion) : le client note sa commande via le lien ou le QR code.
 export default function PublicReviewPage() {
@@ -11,10 +13,11 @@ export default function PublicReviewPage() {
   const [customerName, setCustomerName] = useState('');
   const [sent, setSent] = useState(false);
   const [error, setError] = useState(null);
+  const t = useT();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!rating) return setError('Choisissez une note de 1 à 5');
+    if (!rating) return setError(t('Choisissez une note de 1 à 5'));
     try {
       await api.post('/reviews', { order: orderId, rating, comment, customerName });
       setSent(true);
@@ -27,8 +30,8 @@ export default function PublicReviewPage() {
     return (
       <div className="auth-page">
         <div className="card auth-card center">
-          <h1>Merci !</h1>
-          <p>Votre avis a bien été transmis au responsable.</p>
+          <h1>{t('Merci !')}</h1>
+          <p>{t('Votre avis a bien été transmis au responsable.')}</p>
         </div>
       </div>
     );
@@ -37,30 +40,33 @@ export default function PublicReviewPage() {
   return (
     <div className="auth-page">
       <form className="card form auth-card" onSubmit={handleSubmit}>
-        <h1>Comment était votre visite ?</h1>
+        <LangSwitch className="auth-lang" />
+        <h1>{t('Comment était votre visite ?')}</h1>
         <Message variant="error">{error}</Message>
-        <div className="star-picker" role="radiogroup" aria-label="Note">
+        <div className="star-picker" role="radiogroup" aria-label={t('Note')}>
           {[1, 2, 3, 4, 5].map((n) => (
             <button
               type="button"
               key={n}
               className={n <= rating ? 'star on' : 'star'}
               onClick={() => setRating(n)}
-              aria-label={`${n} sur 5`}
+              aria-label={t('{n} sur 5', { n })}
             >
               ★
             </button>
           ))}
         </div>
         <label>
-          Commentaire (facultatif)
+          {t('Commentaire (facultatif)')}
           <textarea rows={3} maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} />
         </label>
         <label>
-          Votre prénom (facultatif)
+          {t('Votre prénom (facultatif)')}
           <input maxLength={60} value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
         </label>
-        <button className="btn btn-block" type="submit">Envoyer mon avis</button>
+        <button className="btn btn-block" type="submit">
+          {t('Envoyer mon avis')}
+        </button>
       </form>
     </div>
   );

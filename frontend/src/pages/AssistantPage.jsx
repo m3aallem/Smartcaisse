@@ -4,20 +4,33 @@ import { Link } from 'react-router-dom';
 import { Bot, Send, Trash2, ArrowRight } from 'lucide-react';
 import { askAssistant, clearConversation } from '../features/assistant/assistantSlice';
 import RichText from '../components/RichText';
+import { useT } from '../i18n';
 
-const EXAMPLES = [
-  'Combien j’ai vendu hier ?',
-  'Prévision pour samedi',
-  'Pourquoi mercredi était faible ?',
-  'Que dois-je retirer du menu ?',
-  'Qui annule le plus ?',
-  '9addech bi3t el jem3a ?',
-];
+// Exemples proposés selon la langue de l'interface (l'assistant comprend les trois écritures).
+const EXAMPLES = {
+  fr: [
+    'Combien j’ai vendu hier ?',
+    'Prévision pour samedi',
+    'Pourquoi mercredi était faible ?',
+    'Que dois-je retirer du menu ?',
+    'Qui annule le plus ?',
+    '9addech bi3t el jem3a ?',
+  ],
+  ar: [
+    'قدّاش بعت البارح؟',
+    'شنوة التوقّع نهار السبت؟',
+    'علاش الإربعاء كان ضعيف؟',
+    'شنوة نْنحّي من المنيو؟',
+    'شكون يلغي برشا؟',
+    '9adeh bi3t lyoum ?',
+  ],
+};
 
 export default function AssistantPage() {
   const { messages, loading } = useSelector((state) => state.assistant);
   const [question, setQuestion] = useState('');
   const dispatch = useDispatch();
+  const t = useT();
   const endRef = useRef(null); // repère en bas de la conversation, pour y faire défiler
 
   // À chaque nouveau message, on fait défiler la conversation jusqu'en bas.
@@ -28,7 +41,7 @@ export default function AssistantPage() {
   const send = (text, intent) => {
     const clean = text.trim();
     if (!clean || loading) return;
-    dispatch(askAssistant({ question: clean, intent }));
+    dispatch(askAssistant({ question: clean, intent, lang: t.lang }));
     if (!intent) setQuestion('');
   };
 
@@ -45,13 +58,15 @@ export default function AssistantPage() {
             <Bot size={20} />
           </span>
           <div>
-            <h1>Assistant</h1>
-            <p className="muted">Posez vos questions en français, en derja ou en anglais. Réponses calculées sur vos vraies ventes.</p>
+            <h1>{t('Assistant')}</h1>
+            <p className="muted">
+              {t('Posez vos questions en français, en derja ou en anglais. Réponses calculées sur vos vraies ventes.')}
+            </p>
           </div>
         </div>
         {messages.length > 0 && (
           <button className="btn btn-light" onClick={() => dispatch(clearConversation())}>
-            <Trash2 size={16} /> Effacer
+            <Trash2 size={16} /> {t('Effacer')}
           </button>
         )}
       </div>
@@ -59,9 +74,11 @@ export default function AssistantPage() {
       <div className="chat card">
         {messages.length === 0 && (
           <div className="chat-empty">
-            <p>Bonjour ! Je peux vous renseigner sur vos ventes, vos prévisions, votre menu, votre équipe et vos clients.</p>
+            <p>
+              {t('Bonjour ! Je peux vous renseigner sur vos ventes, vos prévisions, votre menu, votre équipe et vos clients.')}
+            </p>
             <div className="chips">
-              {EXAMPLES.map((e) => (
+              {EXAMPLES[t.lang].map((e) => (
                 <button key={e} className="chip" onClick={() => send(e)}>
                   {e}
                 </button>
@@ -103,14 +120,15 @@ export default function AssistantPage() {
               {m.intent && (
                 <div className="understood">
                   <span>
-                    {m.corrected ? 'Corrigé : ' : 'J’ai compris : '}
+                    {m.corrected ? t('Corrigé : ') : t('J’ai compris : ')}
                     <strong>{m.intentLabel}</strong>
                     {m.confidence !== null && m.confidence !== undefined && ` (${Math.round(m.confidence * 100)} %)`}
                   </span>
                   {/* Le modèle peut se tromper : le gérant corrige en un clic. */}
                   {m.alternatives?.map((a) => (
                     <button key={a.intent} className="chip chip-small" onClick={() => send(m.question, a.intent)}>
-                      Plutôt : {a.label}
+                      {t('Plutôt : ')}
+                      {a.label}
                     </button>
                   ))}
                 </div>
@@ -129,7 +147,7 @@ export default function AssistantPage() {
           )
         )}
 
-        {loading && <div className="bubble bot typing">L’assistant calcule la réponse…</div>}
+        {loading && <div className="bubble bot typing">{t('L’assistant calcule la réponse…')}</div>}
         <div ref={endRef} />
       </div>
 
@@ -137,11 +155,11 @@ export default function AssistantPage() {
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Ex : combien j’ai vendu hier ?"
+          placeholder={t('Ex : combien j’ai vendu hier ?')}
           maxLength={500}
-          aria-label="Votre question"
+          aria-label={t('Votre question')}
         />
-        <button className="btn btn-accent" type="submit" disabled={!question.trim() || loading} aria-label="Envoyer">
+        <button className="btn btn-accent" type="submit" disabled={!question.trim() || loading} aria-label={t('Envoyer')}>
           <Send size={18} />
         </button>
       </form>

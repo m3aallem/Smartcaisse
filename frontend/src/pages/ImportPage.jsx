@@ -8,6 +8,7 @@ import Loader from '../components/Loader';
 import { formatDT } from '../utils/format';
 import { FIELDS, prepareTable, buildOrders, distinctValues, TEMPLATE_CSV } from '../features/import/tillParser';
 import readTillFile from '../features/import/readFile';
+import { useT } from '../i18n';
 
 // Assistant d'import : le gérant dépose l'export de sa caisse (Excel ou CSV), SmartCaisse
 // reconnaît les colonnes, montre un aperçu, puis envoie l'historique par paquets.
@@ -45,6 +46,7 @@ export default function ImportPage() {
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef(null);
   const cancelRef = useRef(false);
+  const t = useT();
   const { data: batches, loading: batchesLoading, refetch } = useFetch('/import/batches');
 
   // Recalculé à chaque changement de colonne : le gérant voit tout de suite l'effet.
@@ -60,14 +62,14 @@ export default function ImportPage() {
     if (!file) return;
     setError(null);
     if (!/\.(csv|txt|tsv|xlsx|xlsm|xls|ods)$/i.test(file.name)) {
-      setError('Format non reconnu : choisissez un fichier Excel (.xlsx, .xls) ou CSV.');
+      setError(t('Format non reconnu : choisissez un fichier Excel (.xlsx, .xls) ou CSV.'));
       return;
     }
     setFileName(file.name);
     setStep('reading');
     try {
       const raw = await readTillFile(file);
-      if (raw.length < 2) throw new Error('Le fichier est vide ou ne contient qu’une ligne.');
+      if (raw.length < 2) throw new Error(t('Le fichier est vide ou ne contient qu’une ligne.'));
       const prepared = prepareTable(raw);
       setTable(prepared);
       setMapping(prepared.mapping);
@@ -76,7 +78,7 @@ export default function ImportPage() {
       setLoadedAt(Date.now());
       setStep('preview');
     } catch (err) {
-      setError(`Lecture impossible : ${err.message}`);
+      setError(t('Lecture impossible : {msg}', { msg: err.message }));
       setStep('choose');
     }
   };
@@ -107,7 +109,11 @@ export default function ImportPage() {
           // Réseau instable ou serveur en train de se réveiller : on réessaie (les doublons sont ignorés).
           attempt++;
           if (attempt >= 4 || err.response?.status === 400 || err.response?.status === 403) {
-            setError(`Import interrompu : ${getErrorMessage(err)}. Relancez-le : les tickets déjà importés seront ignorés.`);
+            setError(
+              t('Import interrompu : {msg}. Relancez-le : les tickets déjà importés seront ignorés.', {
+                msg: getErrorMessage(err),
+              })
+            );
             setProgress({ ...totals });
             setStep('preview');
             refetch();
@@ -124,7 +130,7 @@ export default function ImportPage() {
   };
 
   const undo = async (b) => {
-    if (!window.confirm(`Supprimer les ${b.orders} commandes de cet import ?`)) return;
+    if (!window.confirm(t('Supprimer les {n} commandes de cet import ?', { n: b.orders }))) return;
     try {
       await api.delete(`/import/batches/${b.batch}`);
       refetch();
@@ -150,10 +156,11 @@ export default function ImportPage() {
     <div className="import-page">
       <div className="page-header">
         <div>
-          <h1>Importer les ventes de la caisse</h1>
+          <h1>{t('Importer les ventes de la caisse')}</h1>
           <p className="muted">
-            Exportez l’historique des ventes depuis votre caisse (Excel ou CSV), déposez-le ici : SmartCaisse reconnaît
-            les colonnes et importe tout en quelques minutes.
+            {t(
+              'Exportez l’historique des ventes depuis votre caisse (Excel ou CSV), déposez-le ici : SmartCaisse reconnaît les colonnes et importe tout en quelques minutes.'
+            )}
           </p>
         </div>
       </div>
@@ -182,8 +189,8 @@ export default function ImportPage() {
             onKeyDown={(e) => e.key === 'Enter' && inputRef.current?.click()}
           >
             <Upload size={32} />
-            <strong>Déposez le fichier de la caisse ici</strong>
-            <span className="muted">ou cliquez pour le choisir — Excel (.xlsx, .xls) ou CSV</span>
+            <strong>{t('Déposez le fichier de la caisse ici')}</strong>
+            <span className="muted">{t('ou cliquez pour le choisir — Excel (.xlsx, .xls) ou CSV')}</span>
             <input
               ref={inputRef}
               type="file"
@@ -194,21 +201,22 @@ export default function ImportPage() {
           </div>
           <div className="import-help">
             <div>
-              <h3>Ce qu’il faut dans le fichier</h3>
+              <h3>{t('Ce qu’il faut dans le fichier')}</h3>
               <p className="muted small">
-                Une ligne par article vendu avec au moins la <b>date</b>, le <b>produit</b> et le <b>prix</b> (ou le
-                montant). Le n° de ticket, l’heure, la quantité, le serveur et le statut (annulé) améliorent l’analyse.
-                Idéalement 12 mois d’historique.
+                {t(
+                  'Une ligne par article vendu avec au moins la date, le produit et le prix (ou le montant). Le n° de ticket, l’heure, la quantité, le serveur et le statut (annulé) améliorent l’analyse. Idéalement 12 mois d’historique.'
+                )}
               </p>
             </div>
             <div>
-              <h3>Où le trouver</h3>
+              <h3>{t('Où le trouver')}</h3>
               <p className="muted small">
-                Dans la caisse : <i>Rapports → Ventes détaillées (ou Journal des ventes) → Exporter Excel</i>. Si la
-                caisse n’exporte rien, remplissez notre modèle.
+                {t(
+                  'Dans la caisse : Rapports → Ventes détaillées (ou Journal des ventes) → Exporter Excel. Si la caisse n’exporte rien, remplissez notre modèle.'
+                )}
               </p>
               <button className="btn btn-light btn-small" onClick={downloadTemplate}>
-                <Download size={14} /> Télécharger le modèle
+                <Download size={14} /> {t('Télécharger le modèle')}
               </button>
             </div>
           </div>
@@ -217,8 +225,8 @@ export default function ImportPage() {
 
       {step === 'reading' && (
         <div className="card center">
-          <Loader />
-          <p className="muted">Lecture de {fileName}…</p>
+          <Loader text={t('Chargement...')} />
+          <p className="muted">{t('Lecture de {name}…', { name: fileName })}</p>
         </div>
       )}
 
@@ -229,20 +237,20 @@ export default function ImportPage() {
               <FileSpreadsheet size={20} />
               <h2>{fileName}</h2>
               <span className="muted small">
-                {table.rows.length.toLocaleString('fr-FR')} lignes
-                {table.headerRow > 0 && ` · en-tête trouvé ligne ${table.headerRow + 1}`}
+                {t('{n} lignes', { n: table.rows.length.toLocaleString('fr-FR') })}
+                {table.headerRow > 0 && ` · ${t('en-tête trouvé ligne {n}', { n: table.headerRow + 1 })}`}
               </span>
             </div>
-            <h3>1. Colonnes reconnues</h3>
-            <p className="muted small">Vérifiez chaque correspondance ; corrigez-la si besoin.</p>
+            <h3>{t('1. Colonnes reconnues')}</h3>
+            <p className="muted small">{t('Vérifiez chaque correspondance ; corrigez-la si besoin.')}</p>
             <div className="mapping-grid">
               {FIELDS.map((f) => (
                 <label key={f.key} className="mapping-row">
                   <span>
-                    {f.label}
+                    {t(f.label)}
                     {f.required && ' *'}
                     {mapping[f.key] !== null && table.confidence[f.key] > 0 && mapping[f.key] === table.mapping[f.key] && (
-                      <CheckCircle2 size={14} className="ok-icon" aria-label="reconnue automatiquement" />
+                      <CheckCircle2 size={14} className="ok-icon" aria-label={t('reconnue automatiquement')} />
                     )}
                   </span>
                   <select
@@ -250,12 +258,12 @@ export default function ImportPage() {
                     onChange={(e) => setField(f.key, e.target.value)}
                     disabled={step === 'importing'}
                   >
-                    <option value="">— aucune —</option>
+                    <option value="">{t('— aucune —')}</option>
                     {table.headers.map((h, i) => (
                       <option key={i} value={i}>
                         {h}
                         {table.rows[0]?.[i] !== undefined && table.rows[0]?.[i] !== null
-                          ? `  (ex. ${String(table.rows[0][i] instanceof Date ? table.rows[0][i].toLocaleString('fr-FR') : table.rows[0][i]).slice(0, 24)})`
+                          ? `  (${t('ex.')} ${String(table.rows[0][i] instanceof Date ? table.rows[0][i].toLocaleString('fr-FR') : table.rows[0][i]).slice(0, 24)})`
                           : ''}
                       </option>
                     ))}
@@ -265,9 +273,9 @@ export default function ImportPage() {
             </div>
             {stores.length > 1 && (
               <label className="mapping-row store-pick">
-                <span>Point de vente à importer</span>
+                <span>{t('Point de vente à importer')}</span>
                 <select value={store} onChange={(e) => setStore(e.target.value)} disabled={step === 'importing'}>
-                  <option value="">Tous ({stores.length})</option>
+                  <option value="">{t('Tous ({n})', { n: stores.length })}</option>
                   {stores.map((s) => (
                     <option key={s} value={s}>
                       {s}
@@ -276,41 +284,41 @@ export default function ImportPage() {
                 </select>
               </label>
             )}
-            {missingRequired && <Message variant="warning">Choisissez au moins la colonne Date et la colonne Produit.</Message>}
+            {missingRequired && <Message variant="warning">{t('Choisissez au moins la colonne Date et la colonne Produit.')}</Message>}
             {!missingRequired && missingPrice && (
-              <Message variant="warning">Choisissez la colonne du prix unitaire ou du montant de la ligne.</Message>
+              <Message variant="warning">{t('Choisissez la colonne du prix unitaire ou du montant de la ligne.')}</Message>
             )}
           </div>
 
           {stats && (
             <div className="card">
-              <h3>2. Aperçu</h3>
+              <h3>{t('2. Aperçu')}</h3>
               <div className="facts import-facts">
                 <div className="fact">
-                  <span className="fact-label">Tickets</span>
+                  <span className="fact-label">{t('Tickets')}</span>
                   <strong>{stats.orders.toLocaleString('fr-FR')}</strong>
                 </div>
                 <div className="fact">
-                  <span className="fact-label">Période</span>
+                  <span className="fact-label">{t('Période')}</span>
                   <strong>
                     {tunisDate(stats.from)} → {tunisDate(stats.to)}
                   </strong>
-                  <span className="muted small">{stats.days} jours de ventes</span>
+                  <span className="muted small">{t('{n} jours de ventes', { n: stats.days })}</span>
                 </div>
                 <div className="fact">
-                  <span className="fact-label">Chiffre d’affaires</span>
+                  <span className="fact-label">{t('Chiffre d’affaires')}</span>
                   <strong>{formatDT(stats.revenue)}</strong>
                 </div>
                 <div className="fact">
-                  <span className="fact-label">Produits</span>
+                  <span className="fact-label">{t('Produits')}</span>
                   <strong>{stats.products.length}</strong>
                 </div>
                 <div className="fact">
-                  <span className="fact-label">Serveurs</span>
+                  <span className="fact-label">{t('Serveurs')}</span>
                   <strong>{stats.servers.length || '—'}</strong>
                 </div>
                 <div className="fact">
-                  <span className="fact-label">Annulés</span>
+                  <span className="fact-label">{t('Annulés')}</span>
                   <strong>{stats.cancelled}</strong>
                 </div>
               </div>
@@ -324,40 +332,43 @@ export default function ImportPage() {
                     disabled={step === 'importing'}
                   />
                   <span>
-                    <b>Historique ancien.</b> Pour un test ou une démonstration, décaler les dates afin que l’historique
-                    se termine hier
-                    {shift && stats.shiftedDays > 0 && ` (décalage de ${stats.shiftedDays} jours)`}. Les fêtes ne tombent plus
-                    aux bonnes dates. À ne pas utiliser pour un vrai client.
+                    <b>{t('Historique ancien.')}</b>{' '}
+                    {t('Pour un test ou une démonstration, décaler les dates afin que l’historique se termine hier')}
+                    {shift && stats.shiftedDays > 0 && ` (${t('décalage de {n} jours', { n: stats.shiftedDays })})`}.{' '}
+                    {t('Les fêtes ne tombent plus aux bonnes dates. À ne pas utiliser pour un vrai client.')}
                   </span>
                 </label>
               )}
               {stats.days < 84 && (
                 <Message variant="info">
-                  Moins de 12 semaines d’historique : les prévisions utiliseront la règle simple jusqu’à ce qu’il y en
-                  ait davantage. Importez une période plus longue si la caisse le permet.
+                  {t(
+                    'Moins de 12 semaines d’historique : les prévisions utiliseront la règle simple jusqu’à ce qu’il y en ait davantage. Importez une période plus longue si la caisse le permet.'
+                  )}
                 </Message>
               )}
               {stats.skipped > 0 && (
                 <Message variant="warning">
-                  {stats.skipped.toLocaleString('fr-FR')} ligne(s) ignorée(s) :{' '}
+                  {t('{n} ligne(s) ignorée(s) :', { n: stats.skipped.toLocaleString('fr-FR') })}{' '}
                   {Object.entries(result.issues.counts)
-                    .map(([reason, n]) => `${reason} (${n})`)
+                    .map(([reason, n]) => `${t(reason)} (${n})`)
                     .join(', ')}
-                  . Exemples : lignes {result.issues.examples.map((e) => e.row + table.headerRow + 1).join(', ')} du
-                  fichier.
+                  .{' '}
+                  {t('Exemples : lignes {rows} du fichier.', {
+                    rows: result.issues.examples.map((e) => e.row + table.headerRow + 1).join(', '),
+                  })}
                 </Message>
               )}
 
-              <h4>Premiers tickets</h4>
+              <h4>{t('Premiers tickets')}</h4>
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>Date</th>
-                      <th>Ticket</th>
-                      <th>Articles</th>
-                      <th>Serveur</th>
-                      <th>Total</th>
+                      <th>{t('Date')}</th>
+                      <th>{t('Ticket')}</th>
+                      <th>{t('Articles')}</th>
+                      <th>{t('Serveur')}</th>
+                      <th>{t('Total')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -369,7 +380,7 @@ export default function ImportPage() {
                         <td>{o.server || '—'}</td>
                         <td>
                           {formatDT(o.lines.reduce((s, l) => s + l.quantity * l.unitPrice, 0))}
-                          {o.status === 'annulee' && ' (annulé)'}
+                          {o.status === 'annulee' && ` (${t('annulé')})`}
                         </td>
                       </tr>
                     ))}
@@ -377,11 +388,11 @@ export default function ImportPage() {
                 </table>
               </div>
 
-              <h4>Produits les plus vendus (catégorie devinée, modifiable ensuite dans Produits)</h4>
+              <h4>{t('Produits les plus vendus (catégorie devinée, modifiable ensuite dans Produits)')}</h4>
               <div className="chips">
                 {stats.products.slice(0, 12).map((p) => (
                   <span key={p.name} className="chip chip-outline">
-                    {p.name} · {formatDT(p.price)} · {p.category}
+                    {p.name} · {formatDT(p.price)} · {t(p.category)}
                   </span>
                 ))}
               </div>
@@ -390,17 +401,20 @@ export default function ImportPage() {
                 {step === 'preview' ? (
                   <>
                     <button className="btn btn-light" onClick={reset}>
-                      Changer de fichier
+                      {t('Changer de fichier')}
                     </button>
                     <button className="btn btn-accent" onClick={startImport} disabled={!result.orders.length}>
-                      Importer {stats.orders.toLocaleString('fr-FR')} tickets
+                      {t('Importer {n} tickets', { n: stats.orders.toLocaleString('fr-FR') })}
                     </button>
                   </>
                 ) : (
                   <div className="import-progress">
                     <div className="progress-text">
                       <span>
-                        Import en cours… {progress.sent.toLocaleString('fr-FR')} / {progress.total.toLocaleString('fr-FR')}
+                        {t('Import en cours… {sent} / {total}', {
+                          sent: progress.sent.toLocaleString('fr-FR'),
+                          total: progress.total.toLocaleString('fr-FR'),
+                        })}
                       </span>
                       <span>{pct} %</span>
                     </div>
@@ -408,7 +422,7 @@ export default function ImportPage() {
                       <div className="bar-fill" style={{ width: `${pct}%` }} />
                     </div>
                     <button className="btn btn-light btn-small" onClick={() => (cancelRef.current = true)}>
-                      Arrêter
+                      {t('Arrêter')}
                     </button>
                   </div>
                 )}
@@ -422,53 +436,53 @@ export default function ImportPage() {
         <div className="card">
           <div className="title-with-icon">
             <CheckCircle2 size={22} className="ok-icon" />
-            <h2>Import terminé</h2>
+            <h2>{t('Import terminé')}</h2>
           </div>
           <ul className="import-result">
             <li>
-              <b>{progress.inserted.toLocaleString('fr-FR')}</b> tickets importés
+              <b>{progress.inserted.toLocaleString('fr-FR')}</b> {t('tickets importés')}
             </li>
             {progress.skipped > 0 && (
               <li>
-                <b>{progress.skipped.toLocaleString('fr-FR')}</b> déjà présents, ignorés
+                <b>{progress.skipped.toLocaleString('fr-FR')}</b> {t('déjà présents, ignorés')}
               </li>
             )}
             <li>
-              <b>{progress.products}</b> nouveaux produits ajoutés au menu — pensez à renseigner leur <b>coût</b> dans{' '}
-              <Link to="/produits">Produits</Link> pour voir les marges
+              <b>{progress.products}</b> {t('nouveaux produits ajoutés au menu — pensez à renseigner leur coût dans')}{' '}
+              <Link to="/produits">{t('Produits')}</Link> {t('pour voir les marges')}
             </li>
             {progress.servers > 0 && (
               <li>
-                <b>{progress.servers}</b> serveurs ajoutés au <Link to="/personnel">Personnel</Link>
+                <b>{progress.servers}</b> {t('serveurs ajoutés au')} <Link to="/personnel">{t('Personnel')}</Link>
               </li>
             )}
           </ul>
           <div className="form-actions">
             <button className="btn btn-light" onClick={reset}>
-              Importer un autre fichier
+              {t('Importer un autre fichier')}
             </button>
             <Link className="btn btn-accent" to="/dashboard">
-              Voir le tableau de bord
+              {t('Voir le tableau de bord')}
             </Link>
           </div>
         </div>
       )}
 
       <div className="card">
-        <h3>Imports précédents</h3>
+        <h3>{t('Imports précédents')}</h3>
         {batchesLoading ? (
-          <Loader />
+          <Loader text={t('Chargement...')} />
         ) : !batches?.length ? (
-          <p className="muted small">Aucun import pour l’instant.</p>
+          <p className="muted small">{t('Aucun import pour l’instant.')}</p>
         ) : (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Import</th>
-                  <th>Période</th>
-                  <th>Tickets</th>
-                  <th>Chiffre d’affaires</th>
+                  <th>{t('Import')}</th>
+                  <th>{t('Période')}</th>
+                  <th>{t('Tickets')}</th>
+                  <th>{t('Chiffre d’affaires')}</th>
                   <th />
                 </tr>
               </thead>
@@ -483,7 +497,7 @@ export default function ImportPage() {
                     <td>{formatDT(b.revenue)}</td>
                     <td>
                       <button className="btn btn-small btn-danger" onClick={() => undo(b)}>
-                        <RotateCcw size={14} /> Annuler
+                        <RotateCcw size={14} /> {t('Annuler')}
                       </button>
                     </td>
                   </tr>

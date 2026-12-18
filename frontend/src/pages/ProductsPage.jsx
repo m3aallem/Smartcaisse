@@ -6,12 +6,14 @@ import ProductForm from '../components/ProductForm';
 import Loader from '../components/Loader';
 import Message from '../components/Message';
 import { formatDT } from '../utils/format';
+import { useT } from '../i18n';
 
 export default function ProductsPage() {
   const { data: products, loading, error, refetch } = useFetch('/products');
   const [editing, setEditing] = useState(null); // produit en cours de modification, ou null
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const t = useT();
 
   const save = async (form) => {
     setSubmitting(true);
@@ -19,7 +21,7 @@ export default function ProductsPage() {
     try {
       if (editing) await api.put(`/products/${editing._id}`, form);
       else await api.post('/products', form);
-      setFeedback({ variant: 'success', text: editing ? 'Produit modifié' : 'Produit ajouté' });
+      setFeedback({ variant: 'success', text: editing ? t('Produit modifié') : t('Produit ajouté') });
       setEditing(null);
       refetch();
     } catch (err) {
@@ -30,7 +32,7 @@ export default function ProductsPage() {
   };
 
   const remove = async (p) => {
-    if (!window.confirm(`Supprimer « ${p.name} » ?`)) return;
+    if (!window.confirm(t('Supprimer « {name} » ?', { name: p.name }))) return;
     try {
       await api.delete(`/products/${p._id}`);
       refetch();
@@ -41,46 +43,48 @@ export default function ProductsPage() {
 
   return (
     <div>
-      <h1>Produits du menu</h1>
+      <h1>{t('Produits du menu')}</h1>
       <Message variant={feedback?.variant} onClose={() => setFeedback(null)}>
         {feedback?.text}
       </Message>
       <div className="two-cols wide-left">
         <section>
-          {loading && <Loader />}
+          {loading && <Loader text={t('Chargement...')} />}
           <Message variant="error">{error}</Message>
           {products && (
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Nom</th>
-                    <th>Catégorie</th>
-                    <th>Prix</th>
-                    <th>Coût</th>
-                    <th>Marge</th>
-                    <th>Statut</th>
-                    <th>Actions</th>
+                    <th>{t('Nom')}</th>
+                    <th>{t('Catégorie')}</th>
+                    <th>{t('Prix')}</th>
+                    <th>{t('Coût')}</th>
+                    <th>{t('Marge')}</th>
+                    <th>{t('Statut')}</th>
+                    <th>{t('Actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {products.map((p) => (
                     <tr key={p._id}>
                       <td>{p.name}</td>
-                      <td>{p.category}</td>
+                      <td>{t(p.category)}</td>
                       <td>{formatDT(p.price)}</td>
-                      <td>{formatDT(p.cost)}</td>
-                      <td className={p.price - p.cost <= 0 ? 'negative' : ''}>{formatDT(p.price - p.cost)}</td>
-                      <td>{p.available ? 'Disponible' : 'Indisponible'}</td>
+                      <td>{p.cost > 0 ? formatDT(p.cost) : <span className="muted">{t('à renseigner')}</span>}</td>
+                      <td className={p.cost > 0 && p.price - p.cost <= 0 ? 'negative' : ''}>
+                        {p.cost > 0 ? formatDT(p.price - p.cost) : '—'}
+                      </td>
+                      <td>{p.available ? t('Disponible') : t('Indisponible')}</td>
                       <td className="actions">
-                        <button className="icon-btn" onClick={() => setEditing(p)} title="Modifier" aria-label={`Modifier ${p.name}`}>
+                        <button className="icon-btn" onClick={() => setEditing(p)} title={t('Modifier')} aria-label={`${t('Modifier')} ${p.name}`}>
                           <Pencil size={16} />
                         </button>
                         <button
                           className="icon-btn icon-btn-danger"
                           onClick={() => remove(p)}
-                          title="Supprimer"
-                          aria-label={`Supprimer ${p.name}`}
+                          title={t('Supprimer')}
+                          aria-label={`${t('Supprimer')} ${p.name}`}
                         >
                           <Trash2 size={16} />
                         </button>

@@ -3,6 +3,7 @@ import useFetch from '../hooks/useFetch';
 import Loader from '../components/Loader';
 import Message from '../components/Message';
 import { formatDT } from '../utils/format';
+import { useT } from '../i18n';
 
 // Les 4 classes de la méthode Kasavana et Smith, dans l'ordre d'affichage de la matrice :
 // en haut les produits populaires, à gauche les produits rentables.
@@ -15,33 +16,38 @@ const QUADRANTS = [
 
 export default function MenuInsightsPage() {
   const { data, loading, error, refetch } = useFetch('/stats/menu');
+  const t = useT();
 
-  if (loading && !data) return <Loader text="Analyse du menu en cours..." />;
+  if (loading && !data) return <Loader text={t('Analyse du menu en cours...')} />;
   if (error) return <Message variant="error">{error}</Message>;
 
   return (
     <div>
       <div className="page-header">
         <div>
-          <h1>Analyse du menu</h1>
+          <h1>{t('Analyse du menu')}</h1>
           <p className="muted">
             {data.available
-              ? `${data.orders_analyzed} commandes payées analysées sur les ${data.periodDays} derniers jours`
-              : `Période : ${data.periodDays} derniers jours`}
+              ? t('{n} commandes payées analysées sur les {days} derniers jours', {
+                  n: data.orders_analyzed,
+                  days: data.periodDays,
+                })
+              : t('Période : {days} derniers jours', { days: data.periodDays })}
           </p>
         </div>
         <button className="btn btn-light" onClick={refetch} disabled={loading}>
-          <RefreshCw size={16} className={loading ? 'spin' : ''} /> Actualiser
+          <RefreshCw size={16} className={loading ? 'spin' : ''} /> {t('Actualiser')}
         </button>
       </div>
 
       {!data.available ? (
-        <Message variant="warning">{data.message}</Message>
+        <Message variant="warning">{t(data.message)}</Message>
       ) : (
         <>
           <p className="muted intro">
-            Chaque produit est comparé aux autres produits de sa catégorie : popularité (part des ventes) et marge
-            unitaire (prix moins coût de revient). Méthode Kasavana et Smith.
+            {t(
+              'Chaque produit est comparé aux autres produits de sa catégorie : popularité (part des ventes) et marge unitaire (prix moins coût de revient). Méthode Kasavana et Smith.'
+            )}
           </p>
 
           {/* Matrice 2 × 2 : une carte par classe */}
@@ -57,15 +63,15 @@ export default function MenuInsightsPage() {
                       </span>
                       <div>
                         <h2>
-                          {title} <span className="count-inline">{items.length}</span>
+                          {t(title)} <span className="count-inline">{items.length}</span>
                         </h2>
-                        <p className="tile-sub">{subtitle}</p>
+                        <p className="tile-sub">{t(subtitle)}</p>
                       </div>
                     </div>
                   </div>
-                  {items.length > 0 && <p className="quad-action">{items[0].action}</p>}
+                  {items.length > 0 && <p className="quad-action">{t(items[0].action)}</p>}
                   {items.length === 0 ? (
-                    <p className="tile-sub">Aucun produit dans cette classe.</p>
+                    <p className="tile-sub">{t('Aucun produit dans cette classe.')}</p>
                   ) : (
                     <ul className="quad-list">
                       {items.map((m) => (
@@ -73,16 +79,16 @@ export default function MenuInsightsPage() {
                           <div className="grow">
                             <strong>{m.name}</strong>
                             <div className="tile-sub">
-                              {m.category} · {m.quantity} vendus ({m.sales_share_pct} %{' '}
-                              {m.group === 'Menu entier' ? 'du menu' : 'de sa catégorie'})
+                              {t(m.category)} · {t('{n} vendus', { n: m.quantity })} ({m.sales_share_pct} %{' '}
+                              {m.group === 'Menu entier' ? t('du menu') : t('de sa catégorie')})
                             </div>
-                            {m.note && <div className="quad-note">{m.note}</div>}
+                            {m.note && <div className="quad-note">{t(m.note)}</div>}
                           </div>
                           <div className="quad-figures">
                             <span className={m.unit_margin <= 0 ? 'negative' : ''}>
-                              marge {formatDT(m.unit_margin)}
+                              {t('marge {v}', { v: formatDT(m.unit_margin) })}
                             </span>
-                            <span className="tile-sub">total {formatDT(m.total_margin)}</span>
+                            <span className="tile-sub">{t('total {v}', { v: formatDT(m.total_margin) })}</span>
                           </div>
                         </li>
                       ))}
@@ -101,26 +107,31 @@ export default function MenuInsightsPage() {
                   <ShoppingBasket size={18} />
                 </span>
                 <div>
-                  <h2>Produits achetés ensemble</h2>
+                  <h2>{t('Produits achetés ensemble')}</h2>
                   <p className="tile-sub">
-                    Utilisés pour les suggestions à la caisse. Le « lift » indique combien de fois plus souvent que le
-                    hasard les deux produits sont commandés ensemble.
+                    {t(
+                      'Utilisés pour les suggestions à la caisse. Le « lift » indique combien de fois plus souvent que le hasard les deux produits sont commandés ensemble.'
+                    )}
                   </p>
                 </div>
               </div>
             </div>
             {data.baskets.pairs.length === 0 ? (
-              <p className="tile-sub">Aucune association nette détectée : les paniers ressemblent au hasard.</p>
+              <p className="tile-sub">{t('Aucune association nette détectée : les paniers ressemblent au hasard.')}</p>
             ) : (
               <ul className="pair-list">
                 {data.baskets.pairs.map((p) => (
                   <li key={`${p.if_product_id}-${p.then_product_id}`}>
                     <div className="grow">
-                      <strong>{p.if_name}</strong> <span className="muted">→ proposer</span>{' '}
+                      <strong>{p.if_name}</strong> <span className="muted">{t('→ proposer')}</span>{' '}
                       <strong>{p.then_name}</strong>
                       <div className="tile-sub">
-                        {Math.round(p.confidence_pct)} % des commandes avec « {p.if_name} » contiennent aussi «{' '}
-                        {p.then_name} » · {p.orders_together} commandes
+                        {t('{pct} % des commandes avec « {a} » contiennent aussi « {b} » · {n} commandes', {
+                          pct: Math.round(p.confidence_pct),
+                          a: p.if_name,
+                          b: p.then_name,
+                          n: p.orders_together,
+                        })}
                       </div>
                     </div>
                     <div className="lift">

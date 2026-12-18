@@ -65,6 +65,9 @@ def cancellation_anomalies(orders: pd.DataFrame, end: pd.Timestamp, min_orders: 
                     "type": "annulations",
                     "level": _level(p),
                     "p_value": float(p),
+                    # Valeurs brutes : l'interface rédige le message dans la langue du gérant (français, derja).
+                    "params": {"server": server, "cancelled": k, "orders": n, "days": RECENT_DAYS,
+                               "rate": round(rate, 3), "peer_rate": round(peer_rate, 3), "p_value": float(p)},
                     "message": (
                         f"{server} : {k} annulations sur {n} commandes en {RECENT_DAYS} jours ({rate:.0%}), "
                         f"contre {peer_rate:.0%} pour le reste de l'équipe. "
@@ -162,6 +165,7 @@ def unusual_days(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5, mi
             {
                 "type": "fermeture",
                 "level": "info",
+                "params": {"date": day.strftime("%Y-%m-%d"), "expected": round(float(expected[day]))},
                 "message": (
                     f"{DAY_NAMES[day.day_of_week].capitalize()} {day.day:02d}/{day.month:02d} : aucune vente "
                     f"(ou presque), au lieu d'environ {expected[day]:.0f} DT. Fermeture prévue, ou panne de caisse ?"
@@ -182,6 +186,8 @@ def unusual_days(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5, mi
                     "level": "danger" if score < 0 else "info",
                     "score": round(float(score), 1),
                     "gap_pct": round(float(value) * 100, 1),
+                    "params": {"date": day.strftime("%Y-%m-%d"), "actual": round(float(daily[day])),
+                               "expected": round(float(expected_adj[day])), "gap": round(float(value), 3)},
                     "message": (
                         f"{DAY_NAMES[day.day_of_week].capitalize()} {day.day:02d}/{day.month:02d} : "
                         f"{daily[day]:.0f} DT au lieu d'environ {expected_adj[day]:.0f} DT attendus "
@@ -190,6 +196,16 @@ def unusual_days(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5, mi
                 }
             )
     return alerts
+
+
+# Clés stables des contextes de calendrier, pour traduire le message dans l'interface.
+CONTEXT_KEYS = {
+    "Ramadan": "ramadan",
+    "la fin du Ramadan et l'Aïd": "fin_ramadan",
+    "les vacances scolaires": "vacances",
+    "le changement de saison touristique": "saison",
+    "un jour férié": "ferie",
+}
 
 
 def calendar_context(end: pd.Timestamp, country: str) -> str:
@@ -253,6 +269,8 @@ def rhythm_change(daily: pd.Series, end: pd.Timestamp, threshold: float = 3.5, m
             "calendar_context": context,
             "score": round(float(score), 1),
             "gap_pct": round(float(value) * 100, 1),
+            "params": {"actual": round(float(actual7[end])), "expected": round(float(expected7[end])),
+                       "gap": round(float(value), 3), "context": CONTEXT_KEYS.get(context, ""), "merged": 0},
             "message": (
                 f"7 derniers jours : {actual7[end]:.0f} DT au lieu d'environ {expected7[end]:.0f} DT au rythme "
                 f"des semaines précédentes ({value:+.0%}). {hint}"
@@ -317,6 +335,8 @@ def product_drops(lines: pd.DataFrame, end: pd.Timestamp, base_weeks: int = 6, m
                     "type": "produit",
                     "level": _level(p),
                     "p_value": float(p),
+                    "params": {"product": product, "observed": observed, "days": RECENT_DAYS,
+                               "expected": round(float(expected))},
                     "message": (
                         f"« {product} » : commandé {observed} fois en {RECENT_DAYS} jours, contre environ {expected:.0f} "
                         f"attendues au rythme habituel du café ({observed / expected - 1:+.0%}). Rupture de stock, qualité, prix ?"
@@ -363,6 +383,7 @@ def detect_anomalies(orders: list[dict], end: str | None = None, country: str = 
         explained = [d for d in days if d["type"] == "journee" and (d["gap_pct"] > 0) == up]
         days = [d for d in days if d not in explained]
         if explained:
+            rhythm[0]["params"]["merged"] = len(explained)
             rhythm[0]["message"] += f" ({len(explained)} journée(s) inhabituelle(s) dans ce sens incluses.)"
     alerts = cancellation_anomalies(frame, end_ts) + days + rhythm + product_drops(lines, end_day)
     order = {"danger": 0, "warning": 1, "info": 2}

@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { logout } from '../features/auth/authSlice';
 import { toggleTheme } from '../features/ui/uiSlice';
+import { useT } from '../i18n';
+import LangSwitch from './LangSwitch';
 
 // Liens du menu. "adminOnly" : affiché seulement pour le rôle admin (affichage conditionnel).
 const LINKS = [
@@ -47,6 +49,7 @@ const initials = (name = '') =>
 export default function Sidebar() {
   const user = useSelector((state) => state.auth.user);
   const theme = useSelector((state) => state.ui.theme);
+  const t = useT();
   const cartCount = useSelector((state) => state.cart.items.reduce((n, i) => n + i.quantity, 0));
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -65,7 +68,7 @@ export default function Sidebar() {
         <span className="brand">
           Smart<span>Caisse</span>
         </span>
-        <button className="icon-btn" onClick={() => setOpen(true)} aria-label="Ouvrir le menu">
+        <button className="icon-btn" onClick={() => setOpen(true)} aria-label={t('Ouvrir le menu')}>
           <Menu size={20} />
         </button>
       </div>
@@ -76,7 +79,7 @@ export default function Sidebar() {
             <span className="brand-mark" aria-hidden="true" />
             Smart<span>Caisse</span>
           </span>
-          <button className="icon-btn only-mobile" onClick={() => setOpen(false)} aria-label="Fermer le menu">
+          <button className="icon-btn only-mobile" onClick={() => setOpen(false)} aria-label={t('Fermer le menu')}>
             <X size={20} />
           </button>
         </div>
@@ -84,22 +87,23 @@ export default function Sidebar() {
         <div className="sidebar-user">
           <div className="avatar">{initials(user.name)}</div>
           <div className="sidebar-user-name">{user.name}</div>
-          <div className="role-chip">{isAdmin ? 'Admin' : 'Serveur'}</div>
+          <div className="role-chip">{isAdmin ? t('Admin') : t('Serveur')}</div>
         </div>
 
         <nav className="side-nav">
           {LINKS.filter((link) => isAdmin || !link.adminOnly).map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to} onClick={() => setOpen(false)}>
               <Icon size={18} />
-              <span className="grow">{label}</span>
+              <span className="grow">{t(label)}</span>
               {to === '/caisse' && cartCount > 0 && <span className="badge">{cartCount}</span>}
             </NavLink>
           ))}
         </nav>
 
         <div className="sidebar-bottom">
+          <LangSwitch />
           <button className="side-action" onClick={handleLogout}>
-            <LogOut size={18} /> Déconnexion
+            <LogOut size={18} /> {t('Déconnexion')}
           </button>
           {/* Interrupteur de thème : l'état est dans le store Redux (slice "ui") */}
           <button
@@ -107,13 +111,13 @@ export default function Sidebar() {
             onClick={() => dispatch(toggleTheme())}
             role="switch"
             aria-checked={theme === 'dark'}
-            aria-label="Thème sombre"
+            aria-label={t('Thème sombre')}
           >
-            <span>Clair</span>
+            <span>{t('Clair')}</span>
             <span className={theme === 'dark' ? 'switch-track on' : 'switch-track'}>
               <span className="switch-thumb">{theme === 'dark' ? <Moon size={12} /> : <Sun size={12} />}</span>
             </span>
-            <span>Sombre</span>
+            <span>{t('Sombre')}</span>
           </button>
         </div>
       </aside>

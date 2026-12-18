@@ -5,6 +5,7 @@ import useFetch from '../hooks/useFetch';
 import Loader from '../components/Loader';
 import Message from '../components/Message';
 import { formatDT, formatDateTime, STATUS_LABELS } from '../utils/format';
+import { useT } from '../i18n';
 
 export default function OrdersPage() {
   const [status, setStatus] = useState('en_cours');
@@ -13,6 +14,7 @@ export default function OrdersPage() {
   const [reason, setReason] = useState('');
   const [feedback, setFeedback] = useState(null);
   const isAdmin = useSelector((state) => state.auth.user?.role === 'admin');
+  const t = useT();
 
   // Fonction générique : exécute une action API puis recharge la liste.
   const run = async (action, successText) => {
@@ -26,18 +28,18 @@ export default function OrdersPage() {
     }
   };
 
-  const pay = (id) => run(() => api.put(`/orders/${id}/status`, { status: 'payee' }), 'Commande encaissée');
+  const pay = (id) => run(() => api.put(`/orders/${id}/status`, { status: 'payee' }), t('Commande encaissée'));
 
   const confirmCancel = (e) => {
     e.preventDefault();
-    run(() => api.put(`/orders/${cancelId}/status`, { status: 'annulee', cancelReason: reason }), 'Commande annulée');
+    run(() => api.put(`/orders/${cancelId}/status`, { status: 'annulee', cancelReason: reason }), t('Commande annulée'));
     setCancelId(null);
     setReason('');
   };
 
   const remove = (id) => {
-    if (window.confirm('Supprimer définitivement cette commande ?')) {
-      run(() => api.delete(`/orders/${id}`), 'Commande supprimée');
+    if (window.confirm(t('Supprimer définitivement cette commande ?'))) {
+      run(() => api.delete(`/orders/${id}`), t('Commande supprimée'));
     }
   };
 
@@ -45,21 +47,21 @@ export default function OrdersPage() {
     const link = `${window.location.origin}/donner-avis/${id}`;
     try {
       await navigator.clipboard.writeText(link);
-      setFeedback({ variant: 'info', text: `Lien d'avis copié : ${link}` });
+      setFeedback({ variant: 'info', text: t("Lien d'avis copié : {link}", { link }) });
     } catch {
-      setFeedback({ variant: 'info', text: `Lien d'avis : ${link}` });
+      setFeedback({ variant: 'info', text: t("Lien d'avis : {link}", { link }) });
     }
   };
 
   return (
     <div>
       <div className="page-header">
-        <h1>Commandes</h1>
+        <h1>{t('Commandes')}</h1>
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="en_cours">En cours</option>
-          <option value="payee">Payées</option>
-          <option value="annulee">Annulées</option>
-          <option value="">Toutes</option>
+          <option value="en_cours">{t('En cours')}</option>
+          <option value="payee">{t('Payées')}</option>
+          <option value="annulee">{t('Annulées')}</option>
+          <option value="">{t('Toutes')}</option>
         </select>
       </div>
 
@@ -71,30 +73,30 @@ export default function OrdersPage() {
       {cancelId && (
         <form className="card form inline-form" onSubmit={confirmCancel}>
           <label className="grow">
-            Motif d'annulation
+            {t("Motif d'annulation")}
             <input value={reason} onChange={(e) => setReason(e.target.value)} required autoFocus />
           </label>
-          <button className="btn btn-danger" type="submit">Confirmer</button>
-          <button className="btn btn-light" type="button" onClick={() => setCancelId(null)}>Retour</button>
+          <button className="btn btn-danger" type="submit">{t('Confirmer')}</button>
+          <button className="btn btn-light" type="button" onClick={() => setCancelId(null)}>{t('Retour')}</button>
         </form>
       )}
 
       {loading ? (
-        <Loader />
+        <Loader text={t('Chargement...')} />
       ) : orders?.length === 0 ? (
-        <p className="muted">Aucune commande.</p>
+        <p className="muted">{t('Aucune commande.')}</p>
       ) : (
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Date</th>
-                <th>Table</th>
-                {isAdmin && <th>Serveur</th>}
-                <th>Produits</th>
-                <th>Total</th>
-                <th>Statut</th>
-                <th>Actions</th>
+                <th>{t('Date')}</th>
+                <th>{t('Table')}</th>
+                {isAdmin && <th>{t('Serveur')}</th>}
+                <th>{t('Produits')}</th>
+                <th>{t('Total')}</th>
+                <th>{t('Statut')}</th>
+                <th>{t('Actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -104,25 +106,25 @@ export default function OrdersPage() {
                   <td>{o.tableNumber}</td>
                   {isAdmin && <td>{o.server?.name}</td>}
                   <td>
-                    {o.items.map((i) => `${i.quantity} × ${i.product?.name || 'Produit supprimé'}`).join(', ')}
+                    {o.items.map((i) => `${i.quantity} × ${i.product?.name || t('Produit supprimé')}`).join(', ')}
                   </td>
                   <td>{formatDT(o.total)}</td>
                   <td>
-                    <span className={`pill pill-${o.status}`}>{STATUS_LABELS[o.status]}</span>
+                    <span className={`pill pill-${o.status}`}>{t(STATUS_LABELS[o.status])}</span>
                     {o.cancelReason && <div className="muted small">{o.cancelReason}</div>}
                   </td>
                   <td className="actions">
                     {o.status === 'en_cours' && (
                       <>
-                        <button className="btn btn-small" onClick={() => pay(o._id)}>Encaisser</button>
-                        <button className="btn btn-small btn-light" onClick={() => setCancelId(o._id)}>Annuler</button>
+                        <button className="btn btn-small" onClick={() => pay(o._id)}>{t('Encaisser')}</button>
+                        <button className="btn btn-small btn-light" onClick={() => setCancelId(o._id)}>{t('Annuler')}</button>
                       </>
                     )}
                     {o.status === 'payee' && (
-                      <button className="btn btn-small btn-light" onClick={() => copyReviewLink(o._id)}>Lien avis</button>
+                      <button className="btn btn-small btn-light" onClick={() => copyReviewLink(o._id)}>{t('Lien avis')}</button>
                     )}
                     {isAdmin && (
-                      <button className="btn btn-small btn-danger" onClick={() => remove(o._id)}>Supprimer</button>
+                      <button className="btn btn-small btn-danger" onClick={() => remove(o._id)}>{t('Supprimer')}</button>
                     )}
                   </td>
                 </tr>

@@ -3,6 +3,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { login, clearError } from '../features/auth/authSlice';
 import Message from '../components/Message';
+import LangSwitch from '../components/LangSwitch';
+import { useT } from '../i18n';
 
 export default function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' });
@@ -10,6 +12,7 @@ export default function LoginPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
+  const t = useT();
 
   // Dès que l'utilisateur est connecté, on le redirige (vers la page demandée avant, sinon l'accueil).
   useEffect(() => {
@@ -29,26 +32,27 @@ export default function LoginPage() {
   return (
     <div className="auth-page">
       <form className="card form auth-card" onSubmit={handleSubmit}>
+        <LangSwitch className="auth-lang" />
         <span className="brand">
           <span className="brand-mark" aria-hidden="true" />
           Smart<span>Caisse</span>
         </span>
-        <h1>Connexion</h1>
-        <p className="muted">Gardez votre caisse. Nous la rendons intelligente.</p>
+        <h1>{t('Connexion')}</h1>
+        <p className="muted">{t('Gardez votre caisse. Nous la rendons intelligente.')}</p>
         <Message variant="error">{error}</Message>
         <label>
-          Email
+          {t('Email')}
           <input name="email" type="email" value={form.email} onChange={handleChange} required autoFocus />
         </label>
         <label>
-          Mot de passe
+          {t('Mot de passe')}
           <input name="password" type="password" value={form.password} onChange={handleChange} required />
         </label>
         <button className="btn btn-block" type="submit" disabled={loading}>
-          {loading ? 'Connexion...' : 'Se connecter'}
+          {loading ? t('Connexion...') : t('Se connecter')}
         </button>
         <p className="muted center">
-          Pas de compte ? <Link to="/register">Créer un compte</Link>
+          {t('Pas de compte ?')} <Link to="/register">{t('Créer un compte')}</Link>
         </p>
       </form>
     </div>

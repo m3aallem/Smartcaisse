@@ -3,6 +3,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import { register, clearError } from '../features/auth/authSlice';
 import Message from '../components/Message';
+import LangSwitch from '../components/LangSwitch';
+import { useT } from '../i18n';
 
 export default function RegisterPage() {
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' });
@@ -10,6 +12,7 @@ export default function RegisterPage() {
   const { user, loading, error } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const t = useT();
 
   useEffect(() => {
     if (user) navigate('/', { replace: true });
@@ -22,7 +25,7 @@ export default function RegisterPage() {
   const handleSubmit = (e) => {
     e.preventDefault();
     // Validation côté client avant d'appeler l'API.
-    if (form.password !== form.confirm) return setLocalError('Les mots de passe ne correspondent pas');
+    if (form.password !== form.confirm) return setLocalError(t('Les mots de passe ne correspondent pas'));
     setLocalError(null);
     const { name, email, password } = form;
     dispatch(register({ name, email, password }));
@@ -31,34 +34,35 @@ export default function RegisterPage() {
   return (
     <div className="auth-page">
       <form className="card form auth-card" onSubmit={handleSubmit}>
+        <LangSwitch className="auth-lang" />
         <span className="brand">
           <span className="brand-mark" aria-hidden="true" />
           Smart<span>Caisse</span>
         </span>
-        <h1>Créer un compte</h1>
-        <p className="muted">Le premier compte créé devient administrateur (gérant).</p>
+        <h1>{t('Créer un compte')}</h1>
+        <p className="muted">{t('Le premier compte créé devient administrateur (gérant).')}</p>
         <Message variant="error">{localError || error}</Message>
         <label>
-          Nom complet
+          {t('Nom complet')}
           <input name="name" value={form.name} onChange={handleChange} required autoFocus />
         </label>
         <label>
-          Email
+          {t('Email')}
           <input name="email" type="email" value={form.email} onChange={handleChange} required />
         </label>
         <label>
-          Mot de passe (6 caractères minimum)
+          {t('Mot de passe (6 caractères minimum)')}
           <input name="password" type="password" minLength={6} value={form.password} onChange={handleChange} required />
         </label>
         <label>
-          Confirmer le mot de passe
+          {t('Confirmer le mot de passe')}
           <input name="confirm" type="password" value={form.confirm} onChange={handleChange} required />
         </label>
         <button className="btn btn-block" type="submit" disabled={loading}>
-          {loading ? 'Création...' : "S'inscrire"}
+          {loading ? t('Création...') : t("S'inscrire")}
         </button>
         <p className="muted center">
-          Déjà inscrit ? <Link to="/login">Se connecter</Link>
+          {t('Déjà inscrit ?')} <Link to="/login">{t('Se connecter')}</Link>
         </p>
       </form>
     </div>

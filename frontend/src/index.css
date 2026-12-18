@@ -52,7 +52,7 @@
 }
 body {
   margin: 0;
-  font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: 'Manrope', 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
   background: var(--bg);
   color: var(--text);
   transition: background 0.2s, color 0.2s;
@@ -123,7 +123,7 @@ a {
   gap: 1.6rem;
   padding: 1.6rem 1.2rem;
   background: var(--card);
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
 }
 .sidebar-top {
   display: flex;
@@ -197,7 +197,7 @@ a {
   font-family: inherit;
   cursor: pointer;
   width: 100%;
-  text-align: left;
+  text-align: start;
 }
 .side-nav a:hover,
 .side-action:hover {
@@ -438,7 +438,7 @@ input[type='checkbox'] {
   border-radius: 14px;
   margin-bottom: 0.6rem;
   background: var(--card-2);
-  border-left: 4px solid;
+  border-inline-start: 4px solid;
   font-size: 0.92rem;
 }
 .message-error {
@@ -516,7 +516,7 @@ table {
 }
 th,
 td {
-  text-align: left;
+  text-align: start;
   padding: 0.75rem 0.8rem;
   border-bottom: 1px solid var(--border);
   vertical-align: top;
@@ -814,7 +814,7 @@ th {
   border-top: 1px solid var(--border);
 }
 .legend strong {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .dot {
   width: 11px;
@@ -947,7 +947,7 @@ th {
 .timeline::before {
   content: '';
   position: absolute;
-  left: 6px;
+  inset-inline-start: 6px;
   top: 6px;
   bottom: 6px;
   width: 1.5px;
@@ -968,7 +968,7 @@ th {
 }
 .timeline-dot {
   position: absolute;
-  left: calc(-1.4rem + 1px);
+  inset-inline-start: calc(-1.4rem + 1px);
   top: 4px;
   width: 12px;
   height: 12px;
@@ -1131,7 +1131,7 @@ th {
   flex-direction: column;
   justify-content: space-between;
   gap: 0.6rem;
-  text-align: left;
+  text-align: start;
   padding: 1rem;
   min-height: 104px;
   background: var(--card);
@@ -1213,7 +1213,7 @@ th {
 }
 .line-total {
   min-width: 82px;
-  text-align: right;
+  text-align: end;
 }
 .cart-total {
   display: flex;
@@ -1442,7 +1442,7 @@ th {
 .fc-legend-rule {
   display: inline-block;
   width: 18px;
-  margin-left: 0.6rem;
+  margin-inline-start: 0.6rem;
 }
 .fc-legend-bar {
   height: 10px;
@@ -1494,7 +1494,7 @@ th {
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
   background: rgba(20, 20, 20, 0.12);
-  margin-left: 0.3rem;
+  margin-inline-start: 0.3rem;
 }
 [data-theme='dark'] .quad-puzzle .count-inline,
 [data-theme='dark'] .quad-dead .count-inline {
@@ -1593,7 +1593,7 @@ th {
   font-family: inherit;
   font-size: 0.9rem;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
 }
 .suggestion:hover {
   border-color: var(--accent);
@@ -1622,7 +1622,7 @@ th {
   display: block;
 }
 .ai-chip {
-  margin-left: 0.45rem;
+  margin-inline-start: 0.45rem;
   padding: 0.05rem 0.45rem;
   border-radius: 999px;
   font-size: 0.68rem;
@@ -1662,12 +1662,12 @@ th {
   align-self: flex-end;
   background: var(--hero-bg);
   color: var(--hero-text);
-  border-bottom-right-radius: 6px;
+  border-end-end-radius: 6px;
 }
 .bubble.bot {
   align-self: flex-start;
   background: var(--card-2);
-  border-bottom-left-radius: 6px;
+  border-end-start-radius: 6px;
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
@@ -1683,7 +1683,7 @@ th {
   margin: 0;
 }
 .rt-bullet {
-  padding-left: 1rem;
+  padding-inline-start: 1rem;
   text-indent: -0.7rem;
   margin: 0.2rem 0;
 }
@@ -1858,4 +1858,74 @@ th {
   align-items: flex-start;
   margin: 0.4rem 0 0.8rem;
   font-size: 0.88rem;
+}
+
+/* ----- Langue : derja (de droite à gauche) ----- */
+.lang-switch {
+  display: flex;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: var(--card-2);
+}
+.lang-switch button {
+  flex: 1;
+  border: none;
+  background: none;
+  border-radius: 999px;
+  padding: 0.35rem 0.6rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.lang-switch button.active {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+[dir='rtl'] body {
+  line-height: 1.6;
+}
+/* Graphiques, jauges et interrupteurs : le temps et les valeurs restent de gauche à droite. */
+[dir='rtl'] .area-chart,
+[dir='rtl'] .bar-chart,
+[dir='rtl'] .forecast-bars,
+[dir='rtl'] .progress,
+[dir='rtl'] .gauge,
+[dir='rtl'] .ring,
+[dir='rtl'] .switch-track,
+[dir='rtl'] .bar-track,
+[dir='rtl'] .duo-bars,
+[dir='rtl'] .lift-bar {
+  direction: ltr;
+}
+/* Montants, e-mails, numéros : toujours lus de gauche à droite à l'intérieur d'une phrase arabe. */
+[dir='rtl'] input[type='email'],
+[dir='rtl'] input[type='number'],
+[dir='rtl'] input[type='password'] {
+  direction: ltr;
+  text-align: end;
+}
+@media (max-width: 860px) {
+  [dir='rtl'] .sidebar {
+    left: auto;
+    right: 0;
+    transform: translateX(100%);
+  }
+  [dir='rtl'] .sidebar.open {
+    transform: translateX(0);
+  }
+}
+.auth-lang {
+  align-self: flex-end;
+  width: 150px;
+}
+/* La marque et les noms latins gardent leur sens de lecture dans l'interface arabe. */
+.brand,
+.sidebar-user-name {
+  direction: ltr;
+  unicode-bidi: isolate;
 }

@@ -3,9 +3,9 @@ import api, { getErrorMessage } from '../../api/axios';
 
 // Conversation avec l'assistant du gérant, gardée dans le store : elle reste affichée
 // quand le gérant change de page puis revient.
-export const askAssistant = createAsyncThunk('assistant/ask', async ({ question, intent }, { rejectWithValue }) => {
+export const askAssistant = createAsyncThunk('assistant/ask', async ({ question, intent, lang }, { rejectWithValue }) => {
   try {
-    const { data } = await api.post('/assistant/ask', { question, intent });
+    const { data } = await api.post('/assistant/ask', { question, intent, lang });
     return data;
   } catch (error) {
     return rejectWithValue(getErrorMessage(error));

@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import api from './api/axios';
+import { dirOf } from './i18n';
+import { setFormatLang } from './utils/format';
 import Sidebar from './components/Sidebar';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
@@ -23,6 +25,8 @@ import NotFoundPage from './pages/NotFoundPage';
 export default function App() {
   const user = useSelector((state) => state.auth.user);
   const theme = useSelector((state) => state.ui.theme);
+  const lang = useSelector((state) => state.ui.lang);
+  setFormatLang(lang); // avant le rendu des pages : montants et jours dans la bonne langue
   const location = useLocation();
   const isPublicReview = location.pathname.startsWith('/donner-avis');
   const showSidebar = Boolean(user) && !isPublicReview;
@@ -37,6 +41,12 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+
+  // Langue : <html lang="ar-TN" dir="rtl"> en derja, toute la mise en page passe de droite à gauche.
+  useEffect(() => {
+    document.documentElement.lang = lang === 'ar' ? 'ar-TN' : 'fr';
+    document.documentElement.dir = dirOf(lang);
+  }, [lang]);
 
   return (
     <div className={showSidebar ? 'layout' : 'layout no-sidebar'}>

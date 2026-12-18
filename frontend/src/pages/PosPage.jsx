@@ -8,6 +8,7 @@ import { addItem, decrementItem, removeItem, setTable, clearCart, selectCartTota
 import Loader from '../components/Loader';
 import Message from '../components/Message';
 import { CATEGORIES, formatDT } from '../utils/format';
+import { useT } from '../i18n';
 
 // Écran de caisse : le serveur choisit les produits, la table, puis envoie la commande.
 export default function PosPage() {
@@ -19,6 +20,7 @@ export default function PosPage() {
   const total = useSelector(selectCartTotal);
   const dispatch = useDispatch();
   const suggestions = useSuggestions(items);
+  const t = useT();
 
   const visible = (products || []).filter((p) => category === 'Tous' || p.category === category);
 
@@ -32,7 +34,7 @@ export default function PosPage() {
       };
       const { data } = await api.post('/orders', payload);
       dispatch(clearCart());
-      setFeedback({ variant: 'success', text: `Commande envoyée : table ${data.tableNumber}, ${formatDT(data.total)}` });
+      setFeedback({ variant: 'success', text: t('Commande envoyée : table {table}, {total}', { table: data.tableNumber, total: formatDT(data.total) }) });
     } catch (err) {
       setFeedback({ variant: 'error', text: getErrorMessage(err) });
     } finally {
@@ -43,15 +45,15 @@ export default function PosPage() {
   return (
     <div className="pos">
       <section>
-        <h1>Caisse</h1>
+        <h1>{t('Caisse')}</h1>
         <div className="tabs">
           {['Tous', ...CATEGORIES].map((c) => (
             <button key={c} className={c === category ? 'tab active' : 'tab'} onClick={() => setCategory(c)}>
-              {c}
+              {t(c)}
             </button>
           ))}
         </div>
-        {loading && <Loader />}
+        {loading && <Loader text={t('Chargement...')} />}
         <Message variant="error">{error}</Message>
         <div className="product-grid">
           {visible.map((p) => (
@@ -64,20 +66,20 @@ export default function PosPage() {
       </section>
 
       <aside className="card cart">
-        <h2>Commande</h2>
+        <h2>{t('Commande')}</h2>
         <label>
-          Numéro de table
+          {t('Numéro de table')}
           <input
             type="number"
             min="1"
             value={tableNumber}
             onChange={(e) => dispatch(setTable(e.target.value))}
-            placeholder="Ex : 4"
+            placeholder={t('Ex : 4')}
           />
         </label>
 
         {items.length === 0 ? (
-          <p className="muted">Touchez un produit pour l'ajouter.</p>
+          <p className="muted">{t("Touchez un produit pour l'ajouter.")}</p>
         ) : (
           <ul className="cart-lines">
             {items.map((i) => (
@@ -87,7 +89,7 @@ export default function PosPage() {
                 <span className="qty-value">{i.quantity}</span>
                 <button className="qty" onClick={() => dispatch(addItem(i.product))}>+</button>
                 <span className="line-total">{formatDT(i.quantity * i.product.price)}</span>
-                <button className="link-danger" onClick={() => dispatch(removeItem(i.product._id))} aria-label="Retirer">
+                <button className="link-danger" onClick={() => dispatch(removeItem(i.product._id))} aria-label={t('Retirer')}>
                   ×
                 </button>
               </li>
@@ -99,10 +101,18 @@ export default function PosPage() {
         {suggestions.length > 0 && (
           <div className="suggestions">
             <span className="suggestions-title">
-              <Lightbulb size={15} /> Souvent pris avec
+              <Lightbulb size={15} /> {t('Souvent pris avec')}
             </span>
             {suggestions.map((s) => (
-              <button key={s._id} className="suggestion" onClick={() => dispatch(addItem(s))} title={s.reason}>
+              <button key={s._id} className="suggestion" onClick={() => dispatch(addItem(s))} title={
+                  s.becauseName
+                    ? t('{pct} % des clients qui prennent « {name} » le prennent aussi', {
+                        pct: Math.round(s.confidencePct),
+                        name: s.becauseName,
+                      })
+                    : s.reason
+                }
+              >
                 <Plus size={14} />
                 <span className="grow">{s.name}</span>
                 <span className="suggestion-price">{formatDT(s.price)}</span>
@@ -112,18 +122,18 @@ export default function PosPage() {
         )}
 
         <div className="cart-total">
-          <span>Total</span>
+          <span>{t('Total')}</span>
           <strong>{formatDT(total)}</strong>
         </div>
         <Message variant={feedback?.variant} onClose={() => setFeedback(null)}>
           {feedback?.text}
         </Message>
         <button className="btn btn-block" disabled={!items.length || !tableNumber || sending} onClick={sendOrder}>
-          {sending ? 'Envoi...' : 'Envoyer la commande'}
+          {sending ? t('Envoi...') : t('Envoyer la commande')}
         </button>
         {items.length > 0 && (
           <button className="btn btn-light btn-block" onClick={() => dispatch(clearCart())}>
-            Vider
+            {t('Vider')}
           </button>
         )}
       </aside>

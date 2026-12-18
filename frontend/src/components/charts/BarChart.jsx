@@ -1,7 +1,10 @@
 // Graphique en barres sans bibliothèque : chaque barre est une <div> dont la hauteur
 // est proportionnelle à la valeur. La plus grande valeur est mise en évidence avec une étiquette.
+import { useT } from '../../i18n';
+
 export default function BarChart({ data, labelKey, valueKey, format = (v) => v, height = 170 }) {
-  if (!data || data.length === 0) return <p className="muted">Pas encore de données.</p>;
+  const t = useT();
+  if (!data || data.length === 0) return <p className="muted">{t('Pas encore de données.')}</p>;
   const max = Math.max(...data.map((d) => d[valueKey]), 1);
   // En cas d'égalité, seule la première valeur maximale porte l'étiquette.
   const peakIndex = data.findIndex((d) => d[valueKey] === max);
