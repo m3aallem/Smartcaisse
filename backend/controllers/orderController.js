@@ -60,6 +60,10 @@ const createOrder = asyncHandler(async (req, res) => {
       res.status(400);
       throw new Error(`Produit introuvable ou indisponible : ${item.product}`);
     }
+    if (!Number.isInteger(Number(item.quantity)) || Number(item.quantity) < 1) {
+      res.status(400);
+      throw new Error('Quantité minimale : 1');
+    }
     return { product: product._id, quantity: Number(item.quantity), unitPrice: product.price };
   });
 

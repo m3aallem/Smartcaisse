@@ -14,6 +14,7 @@ import MenuInsightsPage from './pages/MenuInsightsPage';
 import AssistantPage from './pages/AssistantPage';
 import ProductsPage from './pages/ProductsPage';
 import UsersPage from './pages/UsersPage';
+import ImportPage from './pages/ImportPage';
 import ReviewsPage from './pages/ReviewsPage';
 import ProfilePage from './pages/ProfilePage';
 import PublicReviewPage from './pages/PublicReviewPage';
@@ -62,6 +63,7 @@ export default function App() {
             <Route path="/analyse-menu" element={<MenuInsightsPage />} />
             <Route path="/assistant" element={<AssistantPage />} />
             <Route path="/personnel" element={<UsersPage />} />
+            <Route path="/importer" element={<ImportPage />} />
             <Route path="/avis" element={<ReviewsPage />} />
           </Route>
 

@@ -1772,3 +1772,90 @@ th {
     max-height: none;
   }
 }
+
+/* ----- Import de la caisse ----- */
+.import-page .card {
+  margin-bottom: 1.2rem;
+}
+.import-page h3 {
+  margin: 1rem 0 0.3rem;
+}
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2.5rem 1rem;
+  border: 2px dashed var(--border);
+  border-radius: 20px;
+  background: var(--card-2);
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s, background 0.15s;
+}
+.dropzone:hover,
+.dropzone.dragging {
+  border-color: var(--text);
+}
+.import-help {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem 2rem;
+  margin-top: 0.6rem;
+}
+.mapping-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.6rem 1.2rem;
+}
+.mapping-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.88rem;
+}
+.mapping-row span {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.mapping-row select {
+  width: 100%;
+}
+.store-pick {
+  margin-top: 0.8rem;
+  max-width: 340px;
+}
+.ok-icon {
+  color: #2f9e44;
+}
+.import-facts {
+  margin-bottom: 0.8rem;
+}
+.import-progress {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.bar-track {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--card-2);
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+.import-result {
+  line-height: 1.9;
+}
+.shift-option {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 0.4rem 0 0.8rem;
+  font-size: 0.88rem;
+}

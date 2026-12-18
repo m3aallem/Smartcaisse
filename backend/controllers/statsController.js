@@ -102,7 +102,14 @@ const computeDashboard = async () => {
             category: '$product.category',
             quantity: 1,
             revenue: 1,
-            margin: { $subtract: ['$revenue', { $multiply: ['$quantity', '$product.cost'] }] },
+            // Coût non renseigné (0, ex. produit importé) : marge inconnue plutôt que marge = chiffre d'affaires.
+            margin: {
+              $cond: [
+                { $gt: ['$product.cost', 0] },
+                { $subtract: ['$revenue', { $multiply: ['$quantity', '$product.cost'] }] },
+                null,
+              ],
+            },
           },
         },
         { $sort: { revenue: -1 } },
@@ -158,6 +165,7 @@ const computeDashboard = async () => {
   const ordersByDay = Object.fromEntries(daily.map((d) => [d._id, d.orders]));
   const todayRevenue = round3(revenueByDay[dayKey(now)] || 0);
   const todayOrders = ordersByDay[dayKey(now)] || 0;
+  const lastSale = await Order.findOne({ status: 'payee' }, 'createdAt').sort({ createdAt: -1 }).lean();
 
   // --- Courbe des 7 derniers jours ---
   const last7Days = Array.from({ length: 7 }, (_, i) => {
@@ -227,7 +235,7 @@ const computeDashboard = async () => {
   }
 
   products
-    .filter((p) => p.price <= p.cost)
+    .filter((p) => p.cost > 0 && p.price <= p.cost) // coût 0 = pas encore renseigné
     .forEach((p) =>
       alerts.push({
         level: 'danger',
@@ -240,11 +248,14 @@ const computeDashboard = async () => {
   const soldAll = await Order.distinct('items.product', { status: 'payee', paidAt: { $gte: since30 } });
   soldAll.forEach((id) => soldIds.add(id.toString()));
   const neverSold = products.filter((p) => !soldIds.has(p._id.toString()));
-  if (neverSold.length > 0) {
+  // Si plus rien ne s'est vendu (caisse importée ancienne), l'alerte n'apprend rien au gérant.
+  if (neverSold.length > 0 && soldIds.size > 0) {
+    const shown = neverSold.slice(0, 8).map((p) => p.name).join(', ');
+    const more = neverSold.length > 8 ? ` et ${neverSold.length - 8} autres` : '';
     alerts.push({
       level: 'info',
       type: 'menu',
-      message: `Aucune vente sur 30 jours : ${neverSold.map((p) => p.name).join(', ')}. À retirer ou à mettre en avant ?`,
+      message: `Aucune vente sur 30 jours : ${shown}${more}. À retirer ou à mettre en avant ?`,
     });
   }
 
@@ -256,6 +267,8 @@ const computeDashboard = async () => {
       averageTicket: todayOrders ? round3(todayRevenue / todayOrders) : 0,
       cancelled: cancelledToday,
     },
+    // Date de la dernière vente : si la caisse est importée, elle peut dater d'hier ou d'avant.
+    lastSaleAt: lastSale ? lastSale.createdAt : null,
     forecast: {
       today: forecastToday,
       tomorrow: forecastTomorrow,
@@ -277,7 +290,7 @@ const computeDashboard = async () => {
       validation: ai ? ai.validation : null, // erreurs mesurées sur les 4 dernières semaines
     },
     last7Days,
-    topProducts: topProducts.map((p) => ({ ...p, revenue: round3(p.revenue), margin: round3(p.margin) })),
+    topProducts: topProducts.map((p) => ({ ...p, revenue: round3(p.revenue), margin: p.margin === null ? null : round3(p.margin) })),
     salesByHour: byHour.map((h) => ({ hour: h._id, orders: h.orders, revenue: round3(h.revenue) })),
     rating: ratingAgg[0]
       ? { average: Math.round(ratingAgg[0].average * 10) / 10, count: ratingAgg[0].count }

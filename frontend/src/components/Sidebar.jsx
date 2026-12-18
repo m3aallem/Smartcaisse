@@ -16,6 +16,7 @@ import {
   ChartPie,
   Bot,
   X,
+  Upload,
 } from 'lucide-react';
 import { logout } from '../features/auth/authSlice';
 import { toggleTheme } from '../features/ui/uiSlice';
@@ -30,6 +31,7 @@ const LINKS = [
   { to: '/analyse-menu', label: 'Analyse du menu', icon: ChartPie, adminOnly: true },
   { to: '/personnel', label: 'Personnel', icon: Users, adminOnly: true },
   { to: '/avis', label: 'Avis clients', icon: Star, adminOnly: true },
+  { to: '/importer', label: 'Importer la caisse', icon: Upload, adminOnly: true },
   { to: '/profil', label: 'Mon profil', icon: UserRound },
 ];
 

@@ -5,7 +5,8 @@ const mongoose = require('mongoose');
 const orderItemSchema = new mongoose.Schema(
   {
     product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
-    quantity: { type: Number, required: true, min: [1, 'Quantité minimale : 1'] },
+    // > 0 et non >= 1 : une caisse importée peut vendre au poids (0,5 kg).
+    quantity: { type: Number, required: true, min: [0.001, 'Quantité invalide'] },
     unitPrice: { type: Number, required: true, min: 0 }, // prix figé au moment de la vente
   },
   { _id: false }
@@ -28,8 +29,16 @@ const orderSchema = new mongoose.Schema(
     status: { type: String, enum: ['en_cours', 'payee', 'annulee'], default: 'en_cours' },
     paidAt: { type: Date },
     cancelReason: { type: String, trim: true },
+    // Commandes importées depuis l'export d'une autre caisse :
+    // importKey = "jour|n° de ticket", unique, pour ne jamais importer deux fois le même ticket ;
+    // importBatch = identifiant de l'import, pour pouvoir l'annuler d'un clic.
+    importKey: { type: String },
+    importBatch: { type: String, index: true },
   },
   { timestamps: true }
 );
+
+// Index unique partiel : seules les commandes importées ont une importKey.
+orderSchema.index({ importKey: 1 }, { unique: true, partialFilterExpression: { importKey: { $type: 'string' } } });
 
 module.exports = mongoose.model('Order', orderSchema);

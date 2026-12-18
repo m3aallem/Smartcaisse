@@ -10,6 +10,7 @@ import {
   Trophy,
   BrainCircuit,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import useFetch from '../hooks/useFetch';
 import Loader from '../components/Loader';
 import Message from '../components/Message';
@@ -59,6 +60,9 @@ export default function DashboardPage() {
   const cancelRate = paid + cancelled ? Math.round((cancelled / (paid + cancelled)) * 100) : 0;
   const peak = salesByHour.reduce((best, h) => (h.orders > (best?.orders ?? -1) ? h : best), null);
   const isAi = forecast.source === 'ia';
+  // Caisse importée : aucune vente aujourd'hui car le dernier export date d'hier ou d'avant.
+  const tunisDay = (d) => new Date(d).toLocaleDateString('fr-FR', { timeZone: 'Africa/Tunis' });
+  const staleData = today.orders === 0 && Boolean(data.lastSaleAt) && tunisDay(data.lastSaleAt) !== tunisDay(generatedAt);
   const weekForecast = (forecast.next7 || []).reduce((sum, d) => sum + (d.value || 0), 0);
   const updatedAt = new Date(generatedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
@@ -88,7 +92,7 @@ export default function DashboardPage() {
             <div className="hero-figure">
               <span className="tile-sub">
                 Chiffre d'affaires
-                {gap !== null && (
+                {gap !== null && !staleData && (
                   <span className={gap >= 0 ? 'trend up' : 'trend down'}>
                     {gap >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
                     {gap >= 0 ? '+' : ''}
@@ -98,7 +102,9 @@ export default function DashboardPage() {
               </span>
               <strong className="big-number">{formatDT(today.revenue)}</strong>
               <span className="tile-sub">
-                {today.orders} commandes payées · panier moyen {formatDT(today.averageTicket)}
+                {staleData
+                  ? `Dernière vente enregistrée le ${tunisDay(data.lastSaleAt)}. Caisse importée ? Ajoutez son dernier export.`
+                  : `${today.orders} commandes payées · panier moyen ${formatDT(today.averageTicket)}`}
               </span>
             </div>
             <div className="duo-bars">
@@ -307,9 +313,15 @@ export default function DashboardPage() {
                 </div>
                 <div className="rank-figure">
                   <strong>{formatDT(p.revenue)}</strong>
-                  <span className={p.margin < 0 ? 'margin-chip negative' : 'margin-chip'}>
-                    marge {formatDT(p.margin)}
-                  </span>
+                  {p.margin === null ? (
+                    <Link to="/produits" className="muted small">
+                      coût à renseigner
+                    </Link>
+                  ) : (
+                    <span className={p.margin < 0 ? 'margin-chip negative' : 'margin-chip'}>
+                      marge {formatDT(p.margin)}
+                    </span>
+                  )}
                 </div>
               </li>
             ))}

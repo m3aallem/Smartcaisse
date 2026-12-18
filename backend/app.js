@@ -19,6 +19,8 @@ app.use(
 );
 
 // Lit le corps JSON des requêtes et le place dans req.body.
+// Les imports de caisse ont leur propre limite (voir routes/importRoutes.js), lue avant celle-ci.
+app.use('/api/import', require('./routes/importRoutes'));
 app.use(express.json());
 
 // Route de santé : utile pour vérifier que l'API est en ligne (Render).
