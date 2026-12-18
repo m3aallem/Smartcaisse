@@ -18,7 +18,7 @@ const CONTEXT_AR = {
 
 const AR = {
   annulations: (p) =>
-    `${isolate(p.server)} : ${p.cancelled} كوموند ملغية من ${p.orders} في ${p.days} أيام (${pct(p.rate)})` +
+    `${isolate(p.server)} : ${p.cancelled} كوموند ملغية من ${p.orders} في ${p.days} ${p.days > 10 ? 'يوم' : 'أيام'} (${pct(p.rate)})` +
     (p.peer_rate !== undefined ? `، والبقية من الفريق ${pct(p.peer_rate)} برك.` : '.') +
     (p.p_value !== undefined
       ? ` الاحتمال إنها صدفة: ${p.p_value < 0.001 ? 'أقل من 1 على 1000' : `تقريب ${(p.p_value * 100).toFixed(1)} %`}.`
@@ -37,7 +37,7 @@ const AR = {
     return `آخر 7 أيام : ${dt(p.actual)} في عوض تقريب ${dt(p.expected)} كيف الجمعات اللي قبل (${signedPct(p.gap)}). ${hint}${merged}`;
   },
   produit: (p) =>
-    `« ${isolate(p.product)} » : تطلب ${p.observed} مرة في ${p.days} أيام، والعادة تقريب ${p.expected} ` +
+    `« ${isolate(p.product)} » : تطلب ${p.observed} مرة في ${p.days} ${p.days > 10 ? 'يوم' : 'أيام'}، والعادة تقريب ${p.expected} ` +
     `(${signedPct(p.observed / p.expected - 1)}). كمّل الستوك؟ الجودة؟ السوم؟`,
   avis: (p) => `${p.count} رأي سلبي (نجمتين ولا أقل) هالجمعة. شوفهم في أقرب وقت.`,
   activite: (p) => `الخدمة خفيفة : ${dt(p.actual)} مدخول في عوض ${dt(p.expected)} متوقّعين اليوم.`,

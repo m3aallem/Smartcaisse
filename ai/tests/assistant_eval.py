@@ -89,3 +89,76 @@ OFF_TOPIC = [
     "le chat est sur la table",
     "chnowa a7sen film",
 ]
+
+# Jeu de test DERJA (écrit AVANT d'ajouter les exemples en lettres arabes à l'apprentissage) :
+# derja en lettres arabes, et arabizi avec d'autres orthographes que celles de l'apprentissage
+# (« 9adeh » au lieu de « 9addech », « ch7al »...). Mesure honnête de la compréhension de la derja.
+DARIJA = [
+    ("قداش بعت اليوم", "sales"),
+    ("قدّاش دخلت البارح؟", "sales"),
+    ("شحال عملنا الجمعة هذي", "sales"),
+    ("المدخول متاع الشهر", "sales"),
+    ("9adeh bi3t lyoum", "sales"),
+    ("ch7al dakhalna el bera7", "sales"),
+    ("قداش باش نبيع غدوة", "forecast"),
+    ("شنوة التوقع متاع نهار السبت", "forecast"),
+    ("الويكاند باش يكون فيه الخدمة؟", "forecast"),
+    ("9adeh bech nbi3 nhar el sebt", "forecast"),
+    ("علاش البيع نقص", "anomalies"),
+    ("فما مشكلة في المبيعات؟", "anomalies"),
+    ("علاش الإربعاء كان ضعيف", "anomalies"),
+    ("3lach el bi3 n9es", "anomalies"),
+    ("شنوة أكثر حاجة تتباع", "top_products"),
+    ("أحسن السلع متاعي", "top_products"),
+    ("chnia akther 7aja tetba3", "top_products"),
+    ("شنوة ننحي من المنيو", "menu"),
+    ("شنوة السلع اللي ما تربحش", "menu"),
+    ("الأسوام متاعي باهية؟", "menu"),
+    ("chnou nna7i mel menu", "menu"),
+    ("قداش بعت من اللبلابي", "product"),
+    ("الكابوسان يتباع؟", "product"),
+    ("السيتروناد كيفاش ماشية", "product"),
+    ("شكون يلغي برشا", "staff"),
+    ("السرفورة كيفاش خدمين", "staff"),
+    ("سامي يخدم مليح؟", "staff"),
+    ("chkoun yalghi akther", "staff"),
+    ("شنوة يقولو الحرفاء", "reviews"),
+    ("الآراء السلبية", "reviews"),
+    ("الحرفاء فرحانين؟", "reviews"),
+    ("وقتاش فما برشا عباد", "peak_hours"),
+    ("ساعات الذروة", "peak_hours"),
+    ("wa9tech el café m3abbi", "peak_hours"),
+    ("شنوة نقترح مع اللبلابي", "upsell"),
+    ("شنوة يشريو مع الكابوسان", "upsell"),
+    ("chnou nzid m3a el ojja", "upsell"),
+    ("عسلامة", "help"),
+    ("شنوة تعرف تعمل", "help"),
+    ("aslema chnowa ta3mel", "help"),
+]
+
+DARIJA_OFF_TOPIC = ["شكون ربح الماتش", "قداش السخانة غدوة في سوسة", "احكيلي نكتة"]
+
+# Second jeu derja, écrit APRÈS les réglages et mesuré une seule fois, sans retouche ensuite :
+# c'est le chiffre honnête (le jeu DARIJA ci-dessus a servi à corriger le modèle).
+DARIJA_FRESH = [
+    ("شحال دخلت الكاسة البارح", "sales"),
+    ("قداش عملنا في الويكاند", "sales"),
+    ("روسات الشهر", "sales"),
+    ("قداش نتوقع ندخل الأحد", "forecast"),
+    ("الجمعة الجاية كيفاش باش تكون", "forecast"),
+    ("علاش اليوم البيع خايب", "anomalies"),
+    ("فما حاجة مش نورمال في الأرقام", "anomalies"),
+    ("أشنوة الحاجة اللي تتباع أكثر", "top_products"),
+    ("الحاجات اللي ما فيهاش ربح", "menu"),
+    ("نزيد في سوم القهوة ولا لا", "menu"),
+    ("الكابوسان قداش تباع البارح", "product"),
+    ("اللبلابي ماشي؟", "product"),
+    ("سارة كيفاش تخدم", "staff"),
+    ("شكون من السرفورة فسخ برشا", "staff"),
+    ("الحرفاء شنوة كتبو", "reviews"),
+    ("فما شكاوي؟", "reviews"),
+    ("وقتاش القهوة تتعبى", "peak_hours"),
+    ("مع الكريب شنوة نقترح", "upsell"),
+    ("أهلا شنوة تعرف", "help"),
+    ("9adech dkhalna el ba3d ghodwa", "forecast"),
+]

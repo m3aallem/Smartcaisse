@@ -1929,3 +1929,8 @@ th {
   direction: ltr;
   unicode-bidi: isolate;
 }
+
+/* Flèches directionnelles : en arabe (de droite à gauche), « aller vers » pointe à gauche. */
+[dir='rtl'] .flip-rtl {
+  transform: scaleX(-1);
+}

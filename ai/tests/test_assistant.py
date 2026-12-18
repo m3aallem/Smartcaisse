@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 from service.app import app
 from smartcaisse_ai.assistant import understand
-from tests.assistant_eval import EVAL, FINAL, OFF_TOPIC
+from tests.assistant_eval import DARIJA, DARIJA_FRESH, DARIJA_OFF_TOPIC, EVAL, FINAL, OFF_TOPIC
 
 # Le menu complet du café de démonstration (backend/seed.js) : les tests reflètent les conditions réelles.
 PRODUCTS = [
@@ -72,3 +72,38 @@ def test_route_assistant():
     ).json()
     assert body["intent"] == "forecast"
     assert body["entities"]["period"]["start"] == "2026-12-17"
+
+
+# ------------------------------------------------------------------ derja en lettres arabes
+def test_darija_arabic_script_is_understood():
+    # DARIJA a servi aux réglages ; DARIJA_FRESH n'a été mesuré qu'une fois (17/20 avant les deux
+    # dernières règles). On exige une bonne marge sans figer chaque phrase.
+    assert accuracy(DARIJA) >= 0.9
+    assert accuracy(DARIJA_FRESH) >= 0.8
+    assert all(ask(q)["intent"] == "unknown" for q in DARIJA_OFF_TOPIC)
+
+
+def test_arabic_spelling_variants_are_the_same():
+    # chadda, hamza, ة/ه : même question, même compréhension
+    a, b = ask("قدّاش بعت البارح؟"), ask("قداش بعت البارح")
+    assert a["intent"] == b["intent"] == "sales"
+    assert a["entities"]["period"]["start"] == "2026-12-15"
+
+
+def test_arabic_periods():
+    assert ask("قداش باش نبيع غدوة")["entities"]["period"]["start"] == "2026-12-17"
+    assert ask("قداش بعنا قبل البارح")["entities"]["period"]["start"] == "2026-12-14"
+    week = ask("قداش بعنا هالجمعة")["entities"]["period"]
+    assert week["kind"] == "range"  # « الجمعة » seule = la semaine
+    friday = ask("قداش باش نبيع نهار الجمعة")["entities"]["period"]
+    assert friday["start"] == "2026-12-18"  # « نهار الجمعة » = vendredi
+    assert ask("علاش الإربعاء كان ضعيف")["entities"]["period"]["start"] == "2026-12-09"  # mercredi passé
+
+
+def test_arabic_names_match_latin_products_and_servers():
+    assert ask("الكابوسان يتباع؟")["entities"]["product"] == "Capucin"
+    assert ask("قداش بعت من اللبلابي")["entities"]["product"] == "Lablabi"
+    assert ask("السيتروناد كيفاش ماشية")["entities"]["product"] == "Citronnade"
+    assert ask("سامي يخدم مليح؟")["entities"]["server"] == "Sami Trabelsi"
+    # « الأسوام » (les prix) ressemble à « Sami » par les consonnes, mais pas par les voyelles
+    assert ask("الأسوام متاعي باهية؟")["entities"]["server"] is None

@@ -69,7 +69,9 @@ Le dossier [`ai/`](ai/README.md) contient la couche intelligente, en Python :
 - le calendrier tunisien : fériés, Ramadan, Aïd, vacances, saison touristique ([explications](ai/docs/CALENDRIER_TUNISIEN.md)) ;
 - l'analyse du menu (popularité × marge, produits à perte ou jamais vendus) et des paniers, avec des suggestions « souvent pris avec » à la caisse ([explications](ai/docs/PHASE2_MENU.md)) ;
 - la détection d'anomalies par tests statistiques : serveur qui annule trop, journée effondrée, produit qui ne se vend plus ([explications](ai/docs/PHASE3_ANOMALIES.md)) ;
-- un assistant pour le gérant : questions en français, derja ou anglais, réponses calculées sur les vraies données, avec un modèle de compréhension entraîné par nos soins, gratuit ([explications](ai/docs/PHASE4_ASSISTANT.md)) ;
+- un assistant pour le gérant : questions en français, en derja (lettres arabes ou latines) ou en anglais, réponse en français ou en derja selon la langue choisie, réponses calculées sur les vraies données, avec un modèle de compréhension entraîné par nos soins, gratuit ([explications](ai/docs/PHASE4_ASSISTANT.md)) ;
+- l'interface entière en derja (lettres arabes, de droite à gauche), avec le choix FR / دارجة sur chaque page ;
+- l'import des ventes de la caisse du client (export Excel ou CSV) : colonnes reconnues automatiquement, aperçu, import, annulation possible ([procédure](docs/IMPORT_CAISSE.md)) ;
 - un service web FastAPI appelé par l'API Express : le tableau de bord affiche la prévision des 7 prochains jours, avec choix automatique entre le modèle et la règle simple pour chaque café, et repli sur la règle si le service est indisponible ([explications](ai/docs/SERVICE_IA.md)).
 
 ## Lancer le projet en local

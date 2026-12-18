@@ -166,3 +166,35 @@ Dans les deux cas, les chiffres viennent des mêmes outils : l'architecture est 
 **Pourquoi des groupes de caractères ?** La derja s'écrit de mille façons (« 9addech », « kaddech », « 9adech »). Les mots entiers ne se ressembleraient pas, alors que leurs groupes de lettres (« add », « dec », « ech ») se retrouvent.
 
 **Comment savez-vous que 84 % est un chiffre honnête ?** Parce que ces questions ont été écrites après les réglages et n'ont servi qu'une fois. Le score du jeu de développement (95 %) est plus élevé justement parce que le modèle a été réglé en le regardant.
+
+
+## 9. La derja en lettres arabes (ajout)
+
+Le gérant peut maintenant écrire comme il écrit sur son téléphone : « قدّاش بعت البارح؟ », « الكابوسان يتباع؟ », « علاش البيع نقص ». L'arabizi (« 9adeh bi3t lyoum ») et le français restent compris. **La réponse est rédigée dans la langue choisie dans l'interface** (FR ou دارجة) : le navigateur envoie `lang` avec la question, et l'API prend ses phrases dans `backend/utils/assistantLang.js` (les chiffres, eux, sont calculés de la même façon dans les deux langues).
+
+Ce qui a été ajouté dans `assistant.py` :
+
+| Problème | Solution |
+|---|---|
+| Une même lettre s'écrit de plusieurs façons (« قدّاش » / « قداش », « الإربعاء » / « الاربعاء », « ة » / « ه ») | `normalize` enlève la chadda et les voyelles courtes, ramène les hamzas à la lettre de base, confond ة/ه et ى/ي |
+| Le modèle ne voyait que les lettres latines | les mots arabes sont gardés dans le découpage en mots (`token_pattern`) |
+| Les petits mots collés : « والبارح », « بالقهوة », « هالجمعة », « للمنيو » | la recherche des mots accepte ces préfixes (و ف ب ل ك ه + ال) |
+| Les périodes | البارح، قبل البارح، اليوم، غدوة، بعد غدوة، الويكاند، الشهر، les jours de la semaine. En derja, « الجمعة » seule = **la semaine**, « نهار الجمعة » = **vendredi** |
+| Les produits de la caisse sont en lettres latines (« Capucin ») et le gérant écrit « الكابوسان » | comparaison du **squelette des consonnes** : les deux écritures donnent « kbsn ». Pour un nom de deux consonnes (« Sami » → « sm »), il faut aussi les mêmes voyelles, sinon « الأسوام » (les prix) serait pris pour Sami |
+| Des phrases d'apprentissage | une dizaine par intention, en lettres arabes, plus de l'arabizi avec d'autres orthographes (9adeh, ch7al, qaddech) |
+| La météo de demain contient une période (« غدوة ») et passait le garde-fou | mots hors sujet (طقس، سخانة، ماتش، météo...) : refusés |
+| « combien on vend après-demain » classé « ventes » | une question de ventes sur une date future devient une prévision |
+
+### Mesures (même méthode honnête qu'au §3)
+
+| Jeu de questions | Avant | Après |
+|---|---|---|
+| `DARIJA` : 40 questions derja (arabe + arabizi), écrites **avant** le travail | 20 % | 100 % (optimiste : ce jeu a servi aux réglages) |
+| **`DARIJA_FRESH` : 20 questions écrites après les réglages, mesurées une fois** | — | **85 %** (17/20), puis 2 des 3 erreurs corrigées par les deux règles de logique ci-dessus |
+| Hors sujet (français + derja) | 6/6 | 9/9 rejetées |
+| Jeu de développement français/arabizi | 95 % | 95 % |
+| Jeu final français/arabizi | 84 % | 81 % (une question de moins : le vocabulaire arabe déplace un peu les probabilités) |
+
+Le chiffre à retenir pour la derja en lettres arabes est donc **environ 85 %** sur des questions nouvelles.
+
+**À faire valider :** les textes des réponses en derja ont été écrits sans relecture par un locuteur natif. Les faire relire par un gérant de Sousse avant de les montrer à un client. Les messages d'erreur de l'API (mot de passe faux, etc.) restent en français.

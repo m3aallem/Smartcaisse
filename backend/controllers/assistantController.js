@@ -11,47 +11,26 @@ const Review = require('../models/Review');
 const User = require('../models/User');
 const asyncHandler = require('../utils/asyncHandler');
 const { understandQuestion } = require('../services/aiService');
+const { texts } = require('../utils/assistantLang');
 const { computeDashboard, dayKey, DAY_MS } = require('./statsController');
 const { fetchInsights } = require('./insightsController');
 
-const INTENT_LABELS = {
-  sales: 'Ventes',
-  forecast: 'Prévision',
-  anomalies: 'Anomalies',
-  top_products: 'Meilleurs produits',
-  menu: 'Analyse du menu',
-  product: 'Un produit',
-  staff: 'Équipe',
-  reviews: 'Avis clients',
-  peak_hours: 'Heures de pointe',
-  upsell: 'Suggestions de vente',
-  help: 'Aide',
-  unknown: 'Non comprise',
-};
-
-const DAYS_FR = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const INTENT_LABELS = texts('fr').intents;
 
 // ------------------------------------------------------------------ outils de calcul
-const fmt = (n) => `${Number(n || 0).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} DT`;
-const pct = (n) => `${n > 0 ? '+' : ''}${Math.round(n)} %`;
 const num = (n, digits = 1) => Number(n).toLocaleString('fr-FR', { maximumFractionDigits: digits }); // virgule décimale
 const tunisMidnight = (iso) => new Date(`${iso}T00:00:00+01:00`); // la Tunisie est à UTC+1 toute l'année
 const addDays = (iso, n) => dayKey(new Date(tunisMidnight(iso).getTime() + n * DAY_MS + 12 * 3600 * 1000));
-const dayLabel = (iso) => {
-  const d = new Date(`${iso}T12:00:00+01:00`);
-  return `${DAYS_FR[d.getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-};
-const periodText = (p) => (p.kind === 'day' ? `${p.label} (${dayLabel(p.start)})` : p.label);
 const lengthInDays = (p) => Math.round((tunisMidnight(p.end) - tunisMidnight(p.start)) / DAY_MS) + 1;
 // Période de comparaison : un jour est comparé au même jour de la semaine précédente (un lundi
 // à un lundi, pas à un dimanche) ; une période de plusieurs jours, à la période de même durée juste avant.
-const previousPeriod = (p) => {
+const previousPeriod = (p, T) => {
   if (p.kind === 'day') {
     const d = addDays(p.start, -7);
-    return { start: d, end: d, label: `${DAYS_FR[new Date(`${d}T12:00:00+01:00`).getUTCDay()]} précédent` };
+    return { start: d, end: d, label: T.previousDay(d) };
   }
   const n = lengthInDays(p);
-  return { start: addDays(p.start, -n), end: addDays(p.start, -1), label: 'la période précédente' };
+  return { start: addDays(p.start, -n), end: addDays(p.start, -1), label: T.previousPeriod };
 };
 
 // Ventes payées entre deux jours inclus (heure de Tunis) : totaux et produits.
@@ -86,62 +65,48 @@ const salesBetween = async (start, end) => {
 const change = (now, before) => (before > 0 ? ((now - before) / before) * 100 : null);
 
 // ------------------------------------------------------------------ un outil par intention
+// Chaque outil reçoit le contexte (période, produit, serveur, date du jour) et T, les textes dans
+// la langue du gérant (français ou derja, voir utils/assistantLang.js).
 const tools = {
-  async sales({ period, today }) {
+  async sales({ period, today, T }) {
     const p = period || { kind: 'day', start: today, end: today, label: "aujourd'hui" };
-    const prev = previousPeriod(p);
+    const prev = previousPeriod(p, T);
     const [now, before] = await Promise.all([salesBetween(p.start, p.end), salesBetween(prev.start, prev.end)]);
-    const evolution = change(now.revenue, before.revenue);
-    const top = [...now.products].sort((a, b) => b.quantity - a.quantity).slice(0, 3).map((x) => `${x.name} (${x.quantity})`);
-    const partial = p.end >= today ? ' La journée en cours n’est pas terminée.' : '';
+    const partial = p.end >= today;
+    // Une période pas encore finie (aujourd'hui, ce mois) comparée à une période complète donnerait
+    // une fausse baisse (« -100 % » à l'ouverture) : pas de comparaison tant qu'elle n'est pas finie.
+    const evolution = partial ? null : change(now.revenue, before.revenue);
+    const top = [...now.products].sort((a, b) => b.quantity - a.quantity).slice(0, 3);
     return {
-      answer:
-        `**${periodText(p)}** : ${fmt(now.revenue)} encaissés sur ${now.orders} commandes` +
-        (now.orders ? `, panier moyen ${fmt(now.revenue / now.orders)}` : '') +
-        (evolution !== null ? `, soit **${pct(evolution)}** par rapport à ${prev.label} (${fmt(before.revenue)}).` : '.') +
-        (top.length ? ` Produits les plus vendus : ${top.join(', ')}.` : '') +
-        (now.cancelled ? ` ${now.cancelled} commande(s) annulée(s).` : '') +
-        partial,
+      answer: T.sales({ p, now, before, prev, evolution, top, partial }),
       facts: [
-        { label: "Chiffre d'affaires", value: fmt(now.revenue) },
-        { label: 'Commandes payées', value: String(now.orders) },
-        { label: prev.label.charAt(0).toUpperCase() + prev.label.slice(1), value: fmt(before.revenue) },
+        { label: T.facts.revenue, value: T.money(now.revenue) },
+        { label: T.facts.paidOrders, value: String(now.orders) },
+        { label: prev.label.charAt(0).toUpperCase() + prev.label.slice(1), value: T.money(before.revenue) },
       ],
-      followUps: ['Prévision pour demain', 'Quels sont les meilleurs produits ?'],
+      followUps: [T.follow.forecastTomorrow, T.follow.topProducts],
     };
   },
 
-  async forecast({ period, today }) {
+  async forecast({ period, today, T }) {
     const dash = await computeDashboard();
     const days = dash.forecast.next7;
     const last = days.at(-1).date;
     const p = period || { kind: 'day', start: addDays(today, 1), end: addDays(today, 1), label: 'demain' };
     const selected = days.filter((d) => d.date >= p.start && d.date <= p.end);
     if (p.start > last || selected.length === 0) {
-      return {
-        answer: `Je prévois les 7 prochains jours seulement (jusqu'au ${dayLabel(last)}). Demandez par exemple « prévision pour demain » ou « prévision de la semaine ».`,
-        facts: [],
-        followUps: ['Prévision de la semaine'],
-      };
+      return { answer: T.forecastOutOfRange(last), facts: [], followUps: [T.follow.forecastWeek] };
     }
     const total = selected.reduce((s, d) => s + d.value, 0);
-    const method =
-      dash.forecast.source === 'ia'
-        ? `modèle IA (erreur mesurée de ${num(dash.forecast.validation.wmape_model)} % sur 4 semaines, contre ${num(dash.forecast.validation.wmape_rule)} % pour la règle simple)`
-        : dash.forecast.source === 'regle-validee'
-          ? `règle simple, vérifiée plus précise que le modèle IA pour votre café (${num(dash.forecast.validation.wmape_rule)} % d'erreur contre ${num(dash.forecast.validation.wmape_model)} %)`
-          : 'moyenne des 4 mêmes jours de la semaine';
-    const detail = selected.length > 1 ? ` Détail : ${selected.map((d) => `${dayLabel(d.date)} ${fmt(d.value)}`).join(' · ')}.` : '';
-    const truncated = p.end > last ? ` (prévision disponible jusqu'au ${dayLabel(last)})` : '';
     return {
-      answer: `Prévision pour **${periodText(p)}**${truncated} : environ **${fmt(total)}**.${detail} Méthode : ${method}.`,
-      facts: selected.map((d) => ({ label: dayLabel(d.date), value: fmt(d.value) })),
-      followUps: ['Quelles sont les heures de pointe ?', 'Combien j’ai vendu la semaine dernière ?'],
-      links: [{ label: 'Voir le tableau de bord', to: '/dashboard' }],
+      answer: T.forecast({ p, total, selected, method: T.forecastMethod(dash.forecast), last, truncated: p.end > last }),
+      facts: selected.map((d) => ({ label: T.dayLabel(d.date), value: T.money(d.value) })),
+      followUps: [T.follow.peakHours, T.follow.lastWeek],
+      links: [{ label: T.links.dashboard, to: '/dashboard' }],
     };
   },
 
-  async anomalies({ period, today }) {
+  async anomalies({ period, today, T }) {
     const dash = await computeDashboard();
     const ai = dash.alerts.filter((a) => a.source === 'ia');
     const rules = dash.alerts.filter((a) => a.source !== 'ia');
@@ -152,72 +117,60 @@ const tools = {
       const [day, ...previous] = await Promise.all([period.start, ...usualDays].map((d) => salesBetween(d, d)));
       const usual = previous.map((x) => x.revenue).sort((a, b) => a - b);
       const median = (usual[1] + usual[2]) / 2;
-      const gap = change(day.revenue, median);
-      dayFocus =
-        `**${periodText(period)}** : ${fmt(day.revenue)} sur ${day.orders} commandes, contre environ ${fmt(median)} ` +
-        `les 4 ${DAYS_FR[new Date(`${period.start}T12:00:00+01:00`).getUTCDay()]}s précédents` +
-        (gap !== null ? ` (${pct(gap)}).` : '.') +
-        (day.cancelled ? ` ${day.cancelled} commande(s) annulée(s) ce jour-là.` : '') +
-        '';
+      dayFocus = T.dayFocus({ period, day, median, gap: change(day.revenue, median) });
     }
-    const list = [...ai, ...rules].slice(0, 5).map((a) => `• ${a.message}`);
+    const list = [...ai, ...rules].slice(0, 5).map((a) => `• ${T.alert(a)}`);
     return {
       answer:
-        dayFocus +
-        (list.length
-          ? `${dayFocus ? '\n\nAutres points détectés en ce moment' : 'Ce que je détecte en ce moment'} :\n${list.join('\n')}`
-          : 'Je ne détecte rien d’anormal en ce moment.') +
-        (ai.length ? '\n\nLes points marqués par l’IA viennent de tests statistiques sur l’historique de votre café.' : ''),
-      facts: [{ label: 'Alertes IA', value: String(ai.length) }, { label: 'Règles métier', value: String(rules.length) }],
-      followUps: ['Qui annule le plus ?', 'Que dois-je retirer du menu ?'],
-      links: [{ label: 'Voir les alertes', to: '/dashboard' }],
+        dayFocus + (list.length ? T.anomaliesList(Boolean(dayFocus), list) : T.nothingWrong) + (ai.length ? T.aiNote : ''),
+      facts: [
+        { label: T.facts.aiAlerts, value: String(ai.length) },
+        { label: T.facts.rules, value: String(rules.length) },
+      ],
+      followUps: [T.follow.whoCancels, T.follow.menu],
+      links: [{ label: T.links.alerts, to: '/dashboard' }],
     };
   },
 
-  async top_products({ period, today }) {
+  async top_products({ period, today, T }) {
     const p = period || { kind: 'range', start: addDays(today, -29), end: today, label: 'les 30 derniers jours' };
     const { products } = await salesBetween(p.start, p.end);
-    if (!products.length) return { answer: `Aucune vente sur ${periodText(p)}.`, facts: [] };
+    if (!products.length) return { answer: T.noSales(p), facts: [] };
     const top = products.slice(0, 5);
     return {
-      answer:
-        `Meilleurs produits sur **${periodText(p)}** (par chiffre d'affaires) :\n` +
-        top.map((x, i) => `${i + 1}. ${x.name} : ${fmt(x.revenue)} (${x.quantity} vendus)`).join('\n'),
-      facts: top.map((x) => ({ label: x.name, value: fmt(x.revenue) })),
-      followUps: ['Que dois-je retirer du menu ?', 'Que proposer avec le lablabi ?'],
-      links: [{ label: "Voir l'analyse du menu", to: '/analyse-menu' }],
+      answer: T.topProducts(p, top),
+      facts: top.map((x) => ({ label: x.name, value: T.money(x.revenue) })),
+      followUps: [T.follow.menu, T.follow.upsellLablabi],
+      links: [{ label: T.links.menu, to: '/analyse-menu' }],
     };
   },
 
-  async menu() {
+  async menu({ T }) {
     const { insights, reason } = await fetchInsights();
-    if (!insights) return { answer: `Analyse du menu indisponible : ${reason}`, facts: [] };
+    if (!insights) return { answer: T.menuUnavailable(reason), facts: [] };
     const loss = insights.menu.filter((m) => m.note.startsWith('Vendu à perte'));
     const never = insights.menu.filter((m) => m.quantity === 0);
     const dead = insights.menu.filter((m) => m.class === 'dead_weight');
     const workhorses = insights.menu.filter((m) => m.class === 'workhorse' && m.unit_margin > 0).slice(0, 3);
     const puzzles = insights.menu.filter((m) => m.class === 'puzzle' && m.quantity > 0);
     const lines = [];
-    if (loss.length) lines.push(`• **Vendus à perte** : ${loss.map((m) => `${m.name} (${fmt(m.unit_margin)} par vente)`).join(', ')}. Revoir le prix ou le coût en priorité.`);
-    if (never.length) lines.push(`• **Jamais vendus** sur 60 jours : ${never.map((m) => m.name).join(', ')}. À retirer ou à mettre en avant.`);
-    if (dead.length) lines.push(`• **Poids morts** (ni populaires ni rentables) : ${dead.map((m) => m.name).join(', ')}.`);
-    if (workhorses.length) lines.push(`• **Très demandés mais peu rentables** : ${workhorses.map((m) => m.name).join(', ')}. Une petite hausse de prix est à tester.`);
-    if (puzzles.length) lines.push(`• **Rentables mais peu commandés** : ${puzzles.map((m) => m.name).join(', ')}. À faire suggérer par les serveurs.`);
+    if (loss.length) lines.push(T.menuLines.loss(loss));
+    if (never.length) lines.push(T.menuLines.never(never));
+    if (dead.length) lines.push(T.menuLines.dead(dead));
+    if (workhorses.length) lines.push(T.menuLines.workhorses(workhorses));
+    if (puzzles.length) lines.push(T.menuLines.puzzles(puzzles));
     return {
-      answer: lines.length ? `Mes recommandations pour le menu :\n${lines.join('\n')}` : 'Votre menu est équilibré : rien d’urgent à changer.',
-      facts: Object.entries(insights.summary).map(([k, v]) => ({
-        label: { star: 'Stars', workhorse: 'Chevaux de labour', puzzle: 'Énigmes', dead_weight: 'Poids morts' }[k],
-        value: String(v),
-      })),
-      followUps: ['Quels sont les meilleurs produits ?', 'Que proposer avec le lablabi ?'],
-      links: [{ label: "Voir l'analyse du menu", to: '/analyse-menu' }],
+      answer: lines.length ? T.menuIntro + lines.join('\n') : T.menuBalanced,
+      facts: Object.entries(insights.summary).map(([k, v]) => ({ label: T.facts.classes[k], value: String(v) })),
+      followUps: [T.follow.topProducts, T.follow.upsellLablabi],
+      links: [{ label: T.links.menu, to: '/analyse-menu' }],
     };
   },
 
-  async product({ period, product, today }) {
-    if (!product) return tools.top_products({ period, today });
+  async product({ period, product, today, T }) {
+    if (!product) return tools.top_products({ period, today, T });
     const p = period || { kind: 'range', start: addDays(today, -29), end: today, label: 'les 30 derniers jours' };
-    const prev = previousPeriod(p);
+    const prev = previousPeriod(p, T);
     const [now, before, { insights }] = await Promise.all([
       salesBetween(p.start, p.end),
       salesBetween(prev.start, prev.end),
@@ -230,22 +183,17 @@ const tools = {
     const evolution = change(quantity, old?.quantity || 0);
     const pairs = insights?.baskets.pairs.filter((x) => x.if_name === product).slice(0, 2) || [];
     return {
-      answer:
-        `**${product}** sur ${periodText(p)} : ${quantity} vendus pour ${fmt(item?.revenue || 0)}` +
-        (evolution !== null ? ` (${pct(evolution)} par rapport à ${prev.label})` : '') +
-        '.' +
-        (info ? ` Marge unitaire : ${fmt(info.unit_margin)}. Classe : **${info.label}**. ${info.note || info.action}` : '') +
-        (pairs.length ? ` Souvent pris avec : ${pairs.map((x) => `${x.then_name} (${Math.round(x.confidence_pct)} %)`).join(', ')}.` : ''),
+      answer: T.product({ product, p, quantity, revenue: item?.revenue || 0, evolution, prev, info, pairs }),
       facts: [
-        { label: 'Quantité', value: String(quantity) },
-        { label: "Chiffre d'affaires", value: fmt(item?.revenue || 0) },
-        ...(info ? [{ label: 'Marge unitaire', value: fmt(info.unit_margin) }] : []),
+        { label: T.facts.quantity, value: String(quantity) },
+        { label: T.facts.revenue, value: T.money(item?.revenue || 0) },
+        ...(info ? [{ label: T.facts.unitMargin, value: T.money(info.unit_margin) }] : []),
       ],
-      followUps: [`Que proposer avec ${product} ?`, 'Que dois-je retirer du menu ?'],
+      followUps: [T.follow.upsellWith(product), T.follow.menu],
     };
   },
 
-  async staff({ period, server, today }) {
+  async staff({ period, server, today, T }) {
     const p = period || { kind: 'range', start: addDays(today, -13), end: today, label: 'les 14 derniers jours' };
     const rows = await Order.aggregate([
       { $match: { createdAt: { $gte: tunisMidnight(p.start), $lt: tunisMidnight(addDays(p.end, 1)) } } },
@@ -263,112 +211,79 @@ const tools = {
       { $sort: { revenue: -1 } },
     ]);
     const shown = server ? rows.filter((r) => r.name === server) : rows;
-    if (!shown.length) return { answer: `Aucune commande${server ? ` pour ${server}` : ''} sur ${periodText(p)}.`, facts: [] };
+    if (!shown.length) return { answer: T.noStaff(server, p), facts: [] };
     const dash = await computeDashboard();
-    const flagged = dash.alerts.filter((a) => a.type === 'annulations' && (!server || a.message.startsWith(server)));
+    const flagged = dash.alerts.filter(
+      (a) => a.type === 'annulations' && (!server || (a.params?.server ?? a.message).startsWith(server))
+    );
     return {
-      answer:
-        `Équipe sur **${periodText(p)}** :\n` +
-        shown
-          .map((r) => `• ${r.name} : ${r.orders} commandes, ${fmt(r.revenue)} encaissés, ${r.cancelled} annulation(s) (${Math.round((r.cancelled / r.orders) * 100)} %)`)
-          .join('\n') +
-        (flagged.length ? `\n\n⚠ ${flagged.map((a) => a.message).join(' ')}` : ''),
-      facts: shown.map((r) => ({ label: r.name, value: `${r.orders} cmd · ${r.cancelled} ann.` })),
-      followUps: ['Y a-t-il des anomalies ?', 'Quelles sont les heures de pointe ?'],
-      links: [{ label: 'Voir le personnel', to: '/personnel' }],
+      answer: T.staff(p, shown, flagged),
+      facts: shown.map((r) => ({ label: r.name, value: T.facts.staffRow(r) })),
+      followUps: [T.follow.anomalies, T.follow.peakHours],
+      links: [{ label: T.links.staff, to: '/personnel' }],
     };
   },
 
-  async reviews({ period, today }) {
+  async reviews({ period, today, T }) {
     const p = period || { kind: 'range', start: addDays(today, -29), end: today, label: 'les 30 derniers jours' };
     const range = { $gte: tunisMidnight(p.start), $lt: tunisMidnight(addDays(p.end, 1)) };
     const [stats, negatives] = await Promise.all([
       Review.aggregate([{ $match: { createdAt: range } }, { $group: { _id: null, avg: { $avg: '$rating' }, n: { $sum: 1 } } }]),
       Review.find({ createdAt: range, rating: { $lte: 2 } }).sort({ createdAt: -1 }).limit(3).lean(),
     ]);
-    if (!stats.length) return { answer: `Aucun avis sur ${periodText(p)}.`, facts: [] };
+    if (!stats.length) return { answer: T.noReviews(p), facts: [] };
     const { avg, n } = stats[0];
     return {
-      answer:
-        `Sur **${periodText(p)}** : ${n} avis, note moyenne **${num(avg)} / 5**.` +
-        (negatives.length
-          ? ` Derniers avis négatifs : ${negatives.map((r) => `« ${r.comment || 'sans commentaire'} » (${r.rating}/5, ${dayLabel(dayKey(r.createdAt))})`).join(' · ')}.`
-          : ' Aucun avis négatif sur la période.'),
-      facts: [{ label: 'Avis', value: String(n) }, { label: 'Note moyenne', value: `${num(avg)} / 5` }],
-      followUps: ['Y a-t-il des anomalies ?', 'Quelles sont les heures de pointe ?'],
-      links: [{ label: 'Voir les avis', to: '/avis' }],
+      answer: T.reviews(p, n, avg, negatives.map((r) => ({ ...r, day: dayKey(r.createdAt) }))),
+      facts: [
+        { label: T.facts.reviews, value: String(n) },
+        { label: T.facts.avgRating, value: `${num(avg)} / 5` },
+      ],
+      followUps: [T.follow.anomalies, T.follow.peakHours],
+      links: [{ label: T.links.reviews, to: '/avis' }],
     };
   },
 
-  async peak_hours() {
+  async peak_hours({ T }) {
     const dash = await computeDashboard();
     const hours = [...dash.salesByHour].sort((a, b) => b.orders - a.orders);
-    if (!hours.length) return { answer: 'Pas encore assez de ventes pour connaître les heures de pointe.', facts: [] };
+    if (!hours.length) return { answer: T.noPeak, facts: [] };
     const peak = hours.slice(0, 3);
     const calm = hours.slice(-2).reverse();
     return {
-      answer:
-        `Sur 30 jours, vos heures les plus chargées sont **${peak.map((h) => `${h.hour}h`).join(', ')}** ` +
-        `(${peak.map((h) => `${h.orders} commandes`).join(', ')}). Les plus calmes : ${calm.map((h) => `${h.hour}h`).join(' et ')}. ` +
-        `Renforcez l'équipe aux heures de pointe, et testez une offre aux heures calmes.`,
-      facts: peak.map((h) => ({ label: `${h.hour}h`, value: `${h.orders} commandes` })),
-      followUps: ['Prévision pour demain', 'Qui annule le plus ?'],
+      answer: T.peak(peak, calm),
+      facts: peak.map((h) => ({ label: `${h.hour}h`, value: T.facts.orders(h.orders) })),
+      followUps: [T.follow.forecastTomorrow, T.follow.whoCancels],
     };
   },
 
-  async upsell({ product }) {
+  async upsell({ product, T }) {
     const { insights, reason } = await fetchInsights();
-    if (!insights) return { answer: `Analyse des paniers indisponible : ${reason}`, facts: [] };
+    if (!insights) return { answer: T.basketsUnavailable(reason), facts: [] };
     const pairs = product
       ? insights.baskets.pairs.filter((x) => x.if_name === product || x.then_name === product)
       : insights.baskets.pairs;
-    if (!pairs.length) {
-      return {
-        answer: product
-          ? `Je ne trouve pas d'association nette pour ${product} : ses clients ne prennent pas un autre produit plus souvent que le hasard.`
-          : 'Je ne trouve pas encore d’association nette entre les produits.',
-        facts: [],
-      };
-    }
+    if (!pairs.length) return { answer: T.noPairs(product), facts: [] };
     return {
-      answer:
-        (product ? `Avec **${product}**, proposez :\n` : 'Associations à proposer à la caisse :\n') +
-        pairs
-          .slice(0, 4)
-          .map((x) => `• ${x.if_name} → ${x.then_name} : ${Math.round(x.confidence_pct)} % des clients le prennent déjà (× ${num(x.lift)} par rapport au hasard)`)
-          .join('\n') +
-        '\nCes suggestions apparaissent automatiquement à la caisse.',
+      answer: T.upsell(product, pairs.slice(0, 4)),
       facts: pairs.slice(0, 4).map((x) => ({ label: `${x.if_name} → ${x.then_name}`, value: `${Math.round(x.confidence_pct)} %` })),
-      links: [{ label: "Voir l'analyse du menu", to: '/analyse-menu' }],
+      links: [{ label: T.links.menu, to: '/analyse-menu' }],
     };
   },
 
-  async help() {
-    return {
-      answer:
-        'Je réponds à vos questions sur votre café, à partir de vos vraies ventes. Par exemple :\n' +
-        '• « Combien j’ai vendu hier ? »\n• « Prévision pour samedi »\n• « Pourquoi mercredi était faible ? »\n' +
-        '• « Que dois-je retirer du menu ? »\n• « Qui annule le plus ? »\n• « Que proposer avec le lablabi ? »\n' +
-        'Vous pouvez écrire en français, en derja ou en anglais.',
-      facts: [],
-      followUps: ['Combien j’ai vendu aujourd’hui ?', 'Y a-t-il des anomalies ?'],
-    };
+  async help({ T }) {
+    return { answer: T.help, facts: [], followUps: [T.follow.soldToday, T.follow.anomalies] };
   },
 
-  async unknown() {
-    return {
-      answer:
-        "Je n'ai pas compris votre question, ou elle sort de ce que je sais faire. Je réponds sur les ventes, " +
-        'les prévisions, le menu, l’équipe, les avis et les heures de pointe de votre café.',
-      facts: [],
-      followUps: ['Combien j’ai vendu hier ?', 'Que dois-je retirer du menu ?', 'Aide'],
-    };
+  async unknown({ T }) {
+    return { answer: T.unknown, facts: [], followUps: [T.follow.soldYesterday, T.follow.menu, T.follow.help] };
   },
 };
 
 // @desc   Poser une question à l'assistant
 // @route  POST /api/assistant/ask  (admin)
-// Corps : { question: "...", intent?: "..." } — intent permet au gérant de corriger l'interprétation.
+// Corps : { question: "...", intent?: "...", lang?: "fr" | "ar" } — intent permet au gérant de corriger
+// l'interprétation ; lang choisit la langue de la réponse (derja en lettres arabes si "ar").
 const ask = asyncHandler(async (req, res) => {
   const question = String(req.body.question || '').trim();
   if (!question || question.length > 500) {
@@ -381,6 +296,7 @@ const ask = asyncHandler(async (req, res) => {
     throw new Error('Intention inconnue');
   }
 
+  const T = texts(req.body.lang);
   const today = dayKey(new Date());
   const [products, servers] = await Promise.all([
     Product.find({}, 'name').lean(),
@@ -393,28 +309,26 @@ const ask = asyncHandler(async (req, res) => {
       intent: null,
       // Cas le plus fréquent : sur l'offre gratuite de Render, le service IA se met en veille et
       // met une vingtaine de secondes à redémarrer. L'appel suivant fonctionne.
-      answer:
-        "Le service IA est en train de démarrer (il se met en veille quand il n'est pas utilisé). " +
-        'Réessayez dans une trentaine de secondes.',
+      answer: T.waking,
       facts: [],
       followUps: [],
     });
   }
 
   const intent = forced || understood.intent;
-  const context = { ...understood.entities, today };
+  const context = { ...understood.entities, today, T };
   const result = await tools[intent](context);
 
   res.status(200).json({
     question,
     intent,
-    intentLabel: INTENT_LABELS[intent],
+    intentLabel: T.intents[intent],
     confidence: forced ? null : understood.confidence,
     corrected: Boolean(forced),
     // Autres interprétations possibles : le gérant peut corriger l'assistant en un clic.
     alternatives: understood.alternatives
       .filter((a) => tools[a.intent] && a.intent !== intent && a.intent !== 'help')
-      .map((a) => ({ intent: a.intent, label: INTENT_LABELS[a.intent] })),
+      .map((a) => ({ intent: a.intent, label: T.intents[a.intent] })),
     entities: understood.entities,
     answer: result.answer,
     facts: result.facts || [],

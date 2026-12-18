@@ -111,7 +111,7 @@ export default function AssistantPage() {
                 <div className="chips">
                   {m.links.map((l) => (
                     <Link key={l.to} to={l.to} className="chip chip-link">
-                      {l.label} <ArrowRight size={14} />
+                      {l.label} <ArrowRight size={14} className="flip-rtl" />
                     </Link>
                   ))}
                 </div>
@@ -160,7 +160,7 @@ export default function AssistantPage() {
           aria-label={t('Votre question')}
         />
         <button className="btn btn-accent" type="submit" disabled={!question.trim() || loading} aria-label={t('Envoyer')}>
-          <Send size={18} />
+          <Send size={18} className="flip-rtl" />
         </button>
       </form>
     </div>
